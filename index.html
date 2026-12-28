@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MAIA</title>
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131312" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MAIA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Oxanium:wght@700;800&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem('maia.tema');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="assuntos.css">
+</head>
+<body>
+<div id="ptr" class="ptr"><span></span></div>
+<nav id="lado" aria-label="Menu"></nav>
+<header id="topo">
+  <div class="tl"><div class="tt"><small id="grupo"></small><h1 id="titulo"></h1></div>
+    <div class="mes" id="mes" hidden><button data-mes="-1" aria-label="Mês anterior">‹</button><b id="mesTxt"></b><button data-mes="1" aria-label="Próximo mês">›</button></div>
+    <button id="novo" aria-haspopup="menu" aria-expanded="false" aria-label="Novo lançamento"><b>+</b><span>Novo</span></button></div>
+  <div id="sub" role="tablist" hidden></div>
+</header>
+<div id="menu" role="menu" hidden></div>
+<main><p id="status" role="status"></p><div id="view"></div></main>
+<nav id="baixo" aria-label="Abas"></nav>
+
+<div class="m-cart">
+<dialog id="txModal" class="folha">
+  <form id="txForm" method="dialog" novalidate>
+    <div class="fh"><h2 id="txTitle">Nova transação</h2><button type="button" class="x" data-close aria-label="Fechar">&times;</button></div>
+    <div class="tseg" id="typeSeg">
+      <button type="button" data-type="expense" class="is-active">Despesa</button>
+      <button type="button" data-type="income">Receita</button>
+      <button type="button" data-type="transfer">Transferência</button>
+    </div>
+    <div class="dois">
+      <label>Data<input type="date" name="date" required></label>
+      <label>Valor<input type="text" name="amount" inputmode="decimal" placeholder="0,00" autocomplete="off" required></label>
+    </div>
+    <label>Descrição<input type="text" name="description" placeholder="Descrição" autocomplete="off"></label>
+    <div class="dois">
+      <label><span id="accLabel">Conta</span><select name="account"></select></label>
+      <label data-f="accountTo">Conta destino<select name="accountTo"></select></label>
+    </div>
+    <fieldset data-f="repeat"><legend>Repetir</legend>
+      <label class="op"><input type="radio" name="repeat" value="none" checked> Sem repetição</label>
+      <label class="op"><input type="radio" name="repeat" value="installment"> Parcelamento mensal</label>
+      <label class="op"><input type="radio" name="repeat" value="recurring"> Todo mês (indefinido)</label>
+      <label data-f="nparc">Nº de parcelas<input type="number" name="installments" min="2" max="240" value="12"></label>
+    </fieldset>
+    <label class="op"><input type="checkbox" name="cleared"> Consolidada</label>
+    <div class="fa"><button type="button" class="btn perigo" id="txDelete" hidden>Excluir</button><i></i><button type="button" class="btn liso" data-close>Cancelar</button><button type="submit" class="btn cheio" id="txSave">Salvar</button></div>
+  </form>
+</dialog>
+<dialog id="accModal" class="folha peq"><form id="accForm" novalidate>
+  <div class="fh"><h2 id="accTitle">Nova conta</h2></div>
+  <label>Nome<input type="text" name="accname" autocomplete="off" required></label>
+  <label>Saldo inicial<input type="text" name="initial" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+  <div class="fa"><button type="button" class="btn perigo" data-excluir hidden>Excluir</button><i></i><button type="button" class="btn liso" data-cancel>Cancelar</button><button type="submit" class="btn cheio">Salvar</button></div>
+</form></dialog>
+<dialog id="confirmModal" class="folha peq"><div class="fc"><h2 id="confirmTitle"></h2><p id="confirmMsg"></p>
+  <div class="fa"><i></i><button class="btn liso" data-confirm="0">Cancelar</button><button class="btn cheio" id="confirmOk" data-confirm="1">Confirmar</button></div></div></dialog>
+<dialog id="scopeModal" class="folha peq"><div class="fc"><h2 id="scopeTitle">Aplicar em</h2><p id="scopeHint"></p>
+  <div class="fp"><button class="btn" data-scope="one">Só esta</button><button class="btn" data-scope="future">Esta e as futuras</button><button class="btn liso" data-scope="cancel">Cancelar</button></div></div></dialog>
+</div>
+
+<dialog id="compra" class="folha" style="--c:var(--pet)"><form id="fcompra" method="dialog" novalidate>
+  <div class="fh"><h2>Compra no cartão</h2><button type="button" class="x" data-fecha aria-label="Fechar">&times;</button></div>
+  <label>Nome<input name="nome" autocomplete="off" placeholder="ex.: Controle PS5"></label>
+  <div class="dois"><label><span id="cvl">Valor (R$)</span><input name="valor" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+    <label>Parcelas<input name="parcelas" type="number" min="1" max="48" value="1" inputmode="numeric"></label></div>
+  <label>Primeira fatura<input name="mes" type="month"></label>
+  <p class="nota">Entra em Cartões e já soma na fatura em Transações.</p><p class="erro" id="cerro"></p>
+  <div class="fa"><i></i><button type="button" class="btn liso" data-fecha>Cancelar</button><button class="btn cheio">Salvar</button></div>
+</form></dialog>
+<dialog id="dpeso" class="folha peq" style="--c:var(--ac)"><form id="fpeso2" method="dialog" novalidate>
+  <div class="fh"><h2>Peso de hoje</h2></div>
+  <label>Peso, em kg<input id="kg2" inputmode="decimal" autocomplete="off"></label>
+  <div class="fa"><i></i><button type="button" class="btn liso" data-fecha>Cancelar</button><button class="btn cheio">Salvar</button></div>
+</form></dialog>
+<dialog id="login" class="folha peq"><form id="flogin" method="dialog">
+  <div class="lg1">MAIA</div><p class="nota">O mesmo login da Carteira</p>
+  <label>Email<input type="email" name="email" autocomplete="username" required></label>
+  <label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+  <p class="erro" id="lerro"></p><button class="btn cheio" id="lbtn">Entrar</button>
+</form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="banco.js"></script>
+<script src="logica.js"></script>
+<script src="app.js"></script>
+<script src="store.js"></script>
+<script src="carteira.js"></script>
+<script src="office.js"></script>
+<script src="corpo.js"></script>
+<script>App.liga()</script>
+</body>
+</html>
