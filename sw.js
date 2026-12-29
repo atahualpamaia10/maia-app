@@ -2,12 +2,12 @@
    Guarda o app pra abrir rápido e offline. Supabase (dados e login) sempre na rede.
    Subir a versão do CACHE a cada mudança de página ou de conta. */
 
-const CACHE = 'maia-v1';
+const CACHE = 'maia-v2';
 const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const LOCAL = [
-  './', 'index.html', 'base.css', 'assuntos.css', 'config.js', 'banco.js', 'logica.js',
-  'app.js', 'store.js', 'carteira.js', 'office.js', 'corpo.js',
-  'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  './', 'index.html', 'base.css', 'config.js', 'banco.js', 'logica.js', 'ui.js',
+  'app.js', 'store.js', 'carteira.js', 'office.js', 'corpo.js', 'relogio.js',
+  'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-mask.png', 'apple-touch-icon.png',
 ];
 
 self.addEventListener('install', e => {

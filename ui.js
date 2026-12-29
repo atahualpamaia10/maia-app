@@ -1,0 +1,138 @@
+/* As peças de tela, iguais em todas as páginas: caixa, chamada, botões do gráfico, barras, linha, progresso e janela.
+   Botão que troca uma escolha: data-s="chave:valor". Botão que faz algo: data-f="nome" data-a="argumento". */
+const UI = (() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const I = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    abre: I('<path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/>'), ok: I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), x: I('<path d="M6 6l12 12M18 6L6 18"/>'), volta: I('<path d="M14.5 6l-6 6 6 6"/>'), vai: I('<path d="M9.5 6l6 6-6 6"/>'),
+    lua: I('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>'), pulso: I('<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>'), semana: I('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+    mais: I('<path d="M12 5.5v13M5.5 12h13"/>'), menos: I('<path d="M5.5 12h13"/>'), fogo: I('<path d="M12 3.5c.5 3.5 5.5 5.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2-4.5.3 1.5 1 2.3 2 2.5C10.2 9.5 10.5 6 12 3.5z"/>'),
+  };
+
+  /* números */
+  const f2 = v => (Math.abs(+v || 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sn = (v, s) => v < 0 ? '−' : s && v > 0 ? '+' : '';
+  const rs = (v, s) => { const [a, c] = f2(v).split(','); return `<span class="rs">${sn(v, s)}<i>R$</i> ${a}<small>,${c}</small></span>`; };
+  const rt = (v, s) => sn(v, s) + 'R$ ' + f2(v);
+  const mil = v => (v < 0 ? '−' : '') + 'R$ ' + Math.round(Math.abs(v)).toLocaleString('pt-BR');
+  const n0 = v => Math.round(+v || 0).toLocaleString('pt-BR'), n1 = v => (Math.round((+v || 0) * 10) / 10).toLocaleString('pt-BR');
+  const curto = v => { const a = Math.abs(v), f = (x, d) => x.toLocaleString('pt-BR', { maximumFractionDigits: d }); return a >= 1e6 ? f(v / 1e6, 2) + ' mi' : a >= 1e4 ? f(v / 1e3, 0) + ' mil' : a >= 1e3 ? f(v / 1e3, 1) + ' mil' : String(Math.round(v)); };
+  const hm = m => m < 60 ? Math.round(m) + ' min' : `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}`;
+  const pl = (n, um, mais) => `${n0(n)} ${n === 1 ? um : mais}`;
+  const cel = () => innerWidth < 900;
+
+  /* escolhas e ações */
+  const S = {}, F = {};
+  const s = (k, d) => S[k] ?? d;
+  const faz = (n, fn) => { F[n] = fn; };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-s],[data-f]'); if (!b || b.disabled) return;
+    if (b.dataset.s) { const i = b.dataset.s.indexOf(':'); S[b.dataset.s.slice(0, i)] = b.dataset.s.slice(i + 1); refaz(b); return; }
+    F[b.dataset.f]?.(b.dataset.a, b, e);
+  });
+  /* redesenha a página e a janela sem perder o foco do teclado */
+  function refaz(b) {
+    const sel = b && b.dataset.s ? `[data-s="${CSS.escape(b.dataset.s)}"]` : null, naJan = b && jan.contains(b);
+    App.agora(); if (J && jan.open) monta();
+    if (sel) (naJan ? jan : $('view')).querySelector(sel)?.focus({ preventScroll: true });
+  }
+
+  /* chamada da página: a frase que resume tudo, e o apoio */
+  const hl = (t, sub, dir = '') => `<header class="hl"><div><h2>${t}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${dir}</header>`;
+  /* caixa. f/a: o que o clique na caixa inteira faz */
+  const cx = (t, corpo, { ic = '', sub = '', dir = '', cls = '', f = '', a = '', g = '' } = {}) => `<section class="cx ${cls} ${g ? 'g-' + g : ''}${f ? ' cl' : ''}"${f ? ` data-f="${f}" data-a="${esc(a)}"` : ''}><header>${ic ? `<i class="ic">${ic}</i>` : ''}<h3>${t}${sub ? `<small>${sub}</small>` : ''}</h3>${dir}${f ? `<button class="xp" data-f="${f}" data-a="${esc(a)}" aria-label="Abrir ${esc(String(t).replace(/<[^>]+>/g, ''))}">${IC.abre}</button>` : ''}</header>${corpo}</section>`;
+  const seg = (k, ops, v, rot = '') => `<div class="sg" role="group"${rot ? ` aria-label="${rot}"` : ''}>${ops.map(([o, n, q]) => `<button data-s="${k}:${o}" aria-pressed="${String(o) === String(v)}">${n}${q != null ? `<em>${q}</em>` : ''}</button>`).join('')}</div>`;
+  const kpis = l => `<div class="kp n${l.length}">${l.map(([n, v, sub, x]) => { const t = x && x.f ? 'button' : 'div'; return `<${t} class="${x && x.cls || ''}"${x && x.f ? ` data-f="${x.f}" data-a="${esc(x.a)}"` : ''}><span>${n}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</${t}>`; }).join('')}</div>`;
+  const prog = (p, cls = '') => `<span class="pg ${cls}"><i style="width:${Math.max(0, Math.min(100, p * 100)).toFixed(1)}%"></i></span>`;
+  const anel = (p, v, sub = '', cls = '') => { const c = 2 * Math.PI * 42; return `<div class="an ${cls}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42"/>${p > 0 ? `<circle class="v" cx="50" cy="50" r="42" stroke-dasharray="${(c * Math.min(1, p)).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>` : ''}</svg><div><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`; };
+  const ck = (on, f, a, rot) => `<button class="ck" data-f="${f}" data-a="${esc(a)}" aria-pressed="${!!on}" aria-label="${on ? 'Desmarcar' : 'Marcar'} ${esc(rot)}">${IC.ok}</button>`;
+  const lk = (t, f, a = '') => `<button class="lk" data-f="${f}" data-a="${esc(a)}">${t}</button>`;
+  /* linha de lista: esq (check ou rótulo), texto, apoio, valor à direita; f/a: clique na linha */
+  const li = (esq, t, sub, dir, { f = '', a = '', cls = '' } = {}) => { const m = `<span class="tx_">${t}${sub ? `<small>${sub}</small>` : ''}</span>${dir ? `<em>${dir}</em>` : ''}`; return `<li class="${cls}">${esq || ''}${f ? `<button class="ro" data-f="${f}" data-a="${esc(a)}">${m}</button>` : m}</li>`; };
+  const ls = l => `<ul class="ls">${l.join('')}</ul>`;
+  /* barras deitadas: [{n, sub, v: texto, p: 0 a 1, de: início 0 a 1, cls, f, a, fx: [de, até], t: traço}] */
+  const hb = l => `<div class="hb">${l.map(x => { const T = x.f ? 'button' : 'div'; return `<${T} class="${x.cls || ''}"${x.f ? ` data-f="${x.f}" data-a="${esc(x.a)}"` : ''}><span>${x.n}${x.sub ? ` <small>${x.sub}</small>` : ''}</span><span>${x.v}</span><span class="tr_">${x.fx ? `<u style="left:${(x.fx[0] * 100).toFixed(1)}%;width:${((x.fx[1] - x.fx[0]) * 100).toFixed(1)}%"></u>` : ''}<i style="left:${((x.de || 0) * 100).toFixed(1)}%;width:${Math.max(0, Math.min(1 - (x.de || 0), x.p) * 100).toFixed(1)}%"></i>${x.t != null ? `<s style="left:${(x.t * 100).toFixed(1)}%"></s>` : ''}</span></${T}>`; }).join('')}</div>`;
+  /* uma faixa dividida em partes: [{n, v, t: valor escrito}], do tom cheio pro claro */
+  const TOM = ['100%', '70%', '46%', '26%'];
+  const faixa = l => { const m = l.map((x, i) => ({ ...x, k: TOM[i % 4] })).filter(x => x.v > 0); return `<div class="fx1">${m.map(x => `<i style="flex:${x.v} 0 0;--k:${x.k}" data-dica="${esc(x.n + '|' + x.t)}"></i>`).join('')}</div><div class="lg">${m.map(x => `<span><i style="--k:${x.k}"></i>${x.n} <b>${x.t}</b></span>`).join('')}</div>`; };
+  const vz = t => `<p class="vz">${t}</p>`;
+
+  /* barras: [{l: rótulo, v, t: dica, on, f, a, cls}]. Aceita valor negativo; meta e faixa são linhas de referência */
+  function barras(l, { alt = 150, val = 'todos', fmt = curto, meta = null, faixa = null, dens = 1, min = null, max = 0 } = {}) {
+    const vs = l.map(x => x.v ?? 0), base = min ?? 0, mx = Math.max(...vs, meta ?? -Infinity, faixa ? faixa[1] : -Infinity, max, base + 1e-9), mn = Math.min(...vs.filter((_, i) => l[i].v != null), base), am = mx - mn || 1;
+    const y = v => (v - mn) / am * 100, z = y(Math.max(base, mn));
+    return `<div class="bs${l.length > 20 ? ' mt' : ''}" style="--h:${alt}px">${faixa ? `<u class="fx_" style="bottom:calc(20px + ${y(faixa[0]) / 100} * var(--h));height:calc(${(y(faixa[1]) - y(faixa[0])) / 100} * var(--h))"></u>` : ''}${meta != null ? `<u style="bottom:calc(20px + ${y(meta) / 100} * var(--h))"></u>` : ''}${l.map((x, i) => {
+      const v = x.v, h = v == null ? 0 : Math.max(1.5, Math.abs(y(v) - z)), b = v == null ? 0 : v < base ? y(v) : z, T = x.f ? 'button' : 'div', topo = v == null ? 0 : Math.max(y(v), z);
+      return `<${T} class="${x.on ? 'on ' : ''}${x.cls || ''}${v < base ? ' ng' : ''}"${x.f ? ` data-f="${x.f}" data-a="${esc(x.a)}" aria-label="${esc((x.t || x.l).replace('|', ': '))}"` : ''} data-dica="${esc(x.t || x.l + '|' + fmt(v))}"><span class="tr">${v != null && (val === 'todos' || val === 'on' && x.on) ? `<em class="${x.on || l.length < 8 ? '' : 'so-mac'}" style="bottom:${topo.toFixed(1)}%">${fmt(v)}</em>` : ''}<i style="bottom:${b.toFixed(1)}%;height:${h.toFixed(1)}%"></i></span><small>${i % dens && !x.on ? '' : x.l}</small></${T}>`;
+    }).join('')}</div>`;
+  }
+
+  /* linha: séries sobre o mesmo eixo. xs: posição de 0 a 1 de cada ponto; dica(i): texto do ponto */
+  const LN = new Map(); let nL = 0;
+  const passo = (a, n) => { const r = a / n, p = 10 ** Math.floor(Math.log10(r)), q = r / p; return (q <= 1 ? 1 : q <= 2 ? 2 : q <= 2.5 ? 2.5 : q <= 5 ? 5 : 10) * p; };
+  function linha({ xs, series, rot, dica, alt = 220, min, max, fmt = curto, metas = [], pontos = [], ticks = 4 }) {
+    const id = 'l' + ++nL, vs = series.flatMap(q => q.v.filter(v => v != null)).concat(metas.map(m => m.v));
+    let lo = min ?? Math.min(...vs), hi = max ?? Math.max(...vs); if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+    const st = passo(hi - lo, ticks); lo = min ?? Math.floor(lo / st) * st; hi = Math.ceil(hi / st - 1e-9) * st;
+    const X = i => xs[i] * 100, Y = v => 100 - (v - lo) / (hi - lo) * 100, p = v => v.toFixed(2);
+    const tr = q => { let d = '', pen = 0; q.v.forEach((v, i) => { if (v == null) { pen = 0; return; } d += (pen ? 'L' : 'M') + p(X(i)) + ' ' + p(Y(v)); pen = 1; }); return d; };
+    let g = '', grade = '';
+    for (let t = lo; t <= hi + st / 1e3; t += st) grade += `<span class="rg" style="top:${p(Y(t))}%"><em>${fmt(Math.abs(t) < st / 1e3 ? 0 : t)}</em></span>`;
+    for (const q of series) {
+      const cor = q.c || 'var(--c)';
+      if (q.area) { const pr = q.v.map((v, i) => v == null ? null : i).filter(i => i != null), chao = q.base || q.v.map(() => lo); if (pr.length) g += `<path d="${tr(q)}${pr.slice().reverse().map(i => 'L' + p(X(i)) + ' ' + p(Y(chao[i]))).join('')}Z" style="fill:${q.area === true ? `color-mix(in srgb,${cor} 13%,transparent)` : q.area}"/>`; }
+      if (!q.so) g += `<path d="${tr(q)}" style="stroke:${cor}" class="t${q.dash ? ' ds' : ''}"/>`;
+    }
+    const mt = metas.map(m => `<span class="mt_" style="top:${p(Y(m.v))}%;--k:${m.c || 'var(--mute)'}"><em>${m.t}</em></span>`).join('');
+    const marcas = pontos.map(m => `<b class="pt" style="left:${p(m.x * 100)}%;top:${p(Y(m.v))}%;--k:${m.c || 'var(--c)'}">${m.t ? `<em class="${m.x > .82 ? 'es' : ''}"${m.dy ? ` style="margin-bottom:${-m.dy}px"` : ''}>${m.t}</em>` : ''}</b>`).join('');
+    LN.set(id, { xs, series, Y, dica }); if (LN.size > 40) LN.delete(LN.keys().next().value);
+    return `<div class="ln" data-ln="${id}" style="--h:${alt}px"><div class="pl">${grade}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${g}</svg>${mt}${marcas}<span class="cz" hidden></span></div><div class="ex">${rot.map(([x, t]) => `<span style="left:${p(x * 100)}%" class="${x < .04 ? 'in' : x > .96 ? 'fi' : ''}">${t}</span>`).join('')}</div></div>`;
+  }
+
+  /* dica: segue o mouse nas barras e na linha */
+  const dica = document.createElement('div'); dica.id = 'dica'; dica.hidden = true;
+  const mostra = (html, x, y) => { const pai = jan.open ? jan : document.body; if (dica.parentNode !== pai) pai.append(dica); dica.innerHTML = html; dica.hidden = false; const w = dica.offsetWidth, h = dica.offsetHeight; dica.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + 'px'; dica.style.top = (y - h - 12 < 8 ? y + 18 : y - h - 12) + 'px'; };
+  const some = () => { dica.hidden = true; document.querySelectorAll('.cz:not([hidden])').forEach(c => { c.hidden = true; }); };
+  function passa(e) {
+    const l = e.target.closest?.('[data-ln]');
+    if (l && LN.has(l.dataset.ln)) {
+      const o = LN.get(l.dataset.ln), q = l.querySelector('.pl').getBoundingClientRect(), u = (e.clientX - q.left) / q.width; let k = 0;
+      o.xs.forEach((x, i) => { if (Math.abs(x - u) < Math.abs(o.xs[k] - u)) k = i; });
+      const c = l.querySelector('.cz'); c.hidden = false; c.style.left = o.xs[k] * 100 + '%';
+      c.innerHTML = o.series.filter(z => !z.so && z.v[k] != null).map(z => `<i style="top:${o.Y(z.v[k])}%;background:${z.c || 'var(--c)'}"></i>`).join('');
+      return mostra(o.dica(k), q.left + o.xs[k] * q.width, q.top + 8);
+    }
+    const b = e.target.closest?.('[data-dica]');
+    if (b) { const q = (b.querySelector('.tr>i') || b).getBoundingClientRect(), [a, ...r] = b.dataset.dica.split('|'); return mostra(`${esc(a)}${r.map(x => `<b>${esc(x)}</b>`).join('')}`, q.left + q.width / 2, q.top); }
+    some();
+  }
+  addEventListener('pointermove', passa, { passive: true }); addEventListener('pointerdown', passa, { passive: true }); addEventListener('scroll', some, { passive: true, capture: true });
+  document.addEventListener('pointerleave', some);
+
+  /* janela: uma só no app. o = {t, s, g, h: () => html, pe, volta}; t, s e pe podem ser função */
+  const jan = document.createElement('dialog'); jan.id = 'jan'; document.body.append(jan, dica);
+  let J = null; const v = x => typeof x === 'function' ? x() : x || '';
+  const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function monta() {
+    const y = jan.querySelector('.jb')?.scrollTop || 0; jan.className = 'g-' + (J.g || App.grupo());
+    jan.innerHTML = `<header class="jh">${J.volta ? `<button class="jx" data-jan="volta" aria-label="Voltar">${IC.volta}</button>` : ''}<div><h2 tabindex="-1" autofocus>${v(J.t)}</h2>${J.s ? `<p>${v(J.s)}</p>` : ''}</div><button class="jx" data-jan="fecha" aria-label="Fechar">${IC.x}</button></header><div class="jb">${J.h()}</div>${J.pe ? `<footer>${v(J.pe)}</footer>` : ''}`;
+    jan.querySelector('.jb').scrollTop = y;
+  }
+  function abre(o) {
+    J = o; const ja = jan.open; if (ja) jan.querySelector('.jb') && (jan.querySelector('.jb').scrollTop = 0); monta(); if (ja) return;
+    jan.showModal(); some(); if (calmo) return;
+    jan.animate(cel() ? [{ transform: 'translateY(60%)', opacity: .4 }, { transform: 'none', opacity: 1 }] : [{ transform: 'translateY(10px) scale(.985)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: cel() ? 260 : 170, easing: 'cubic-bezier(.2,.9,.3,1)' });
+  }
+  const fecha = () => jan.open && jan.close();
+  const volta = () => J && J.volta ? J.volta() : fecha();
+  jan.addEventListener('close', () => { J = null; jan.innerHTML = ''; some(); });
+  jan.addEventListener('click', e => { const b = e.target.closest('[data-jan]'); if (b) return b.dataset.jan === 'volta' ? volta() : fecha(); if (e.target === jan) fecha(); });
+  const digitando = () => { const a = document.activeElement; return !!a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox'; };
+  /* dado novo do banco: atualiza a janela aberta, menos se ele estiver digitando nela */
+  const atualiza = () => { if (J && jan.open && !(digitando() && jan.contains(document.activeElement)) && !jan.querySelector('form')) monta(); };
+
+  /* tabela de duas colunas dentro da dica */
+  const d2 = l => l.map(([n, v]) => `<span class="d2">${n}<b>${v}</b></span>`).join('');
+  return { d2, $, esc, I, IC, f2, rs, rt, mil, n0, n1, curto, hm, pl, cel, s, S, faz, refaz, hl, cx, seg, kpis, prog, anel, ck, lk, li, ls, hb, faixa, vz, barras, linha, abre, fecha, volta, atualiza, monta: () => J && monta(), digitando, aberta: () => jan.open };
+})();
