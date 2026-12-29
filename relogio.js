@@ -24,16 +24,23 @@ const Relogio = (() => {
   const corpoDia = x => x.dia && x.dia.passos != null ? x.dia : null;
 
   /* ── Início ── */
+  /* gráfico de linha dos cards: o último dia em destaque, buraco onde não teve relógio */
+  function traco(f, val, rot, txt, dens, min) {
+    const u = f.length - 1, v = f.map(x => val(x) ?? null), c = v.filter(x => x != null), lo = Math.min(...c), hi = Math.max(...c), fo = Math.max(2, (hi - lo) * .25);
+    return UI.linha({ xs: f.map((_, i) => i / u), series: [{ v, area: true }], alt: 62, limpo: true, min: min ?? lo - fo, max: hi,
+      pontos: [{ x: 1, v: v[u] }], rot: f.map((x, i) => [i / u, i === u ? `<b>${rot(x)}</b>` : rot(x)]).filter((_, i) => (u - i) % dens === 0),
+      dica: i => `${dow(f[i].d)}, ${dt(f[i].d)}<b>${v[i] == null ? 'sem relógio' : txt(f[i])}</b>` });
+  }
   function cardSono() {
     const ns = noites(); if (!ns.length) return '';
     const u = ns[ns.length - 1], s = u.dados.sono, f = faixa(u.dia, 14), m = med(f.slice(0, 13).map(x => x.x.sono?.nota)), falta = BO.entre(u.dia, hoje());
-    return cx('Sono', `<div class="pz"><b class="vv">${s.nota}</b><span class="dl">${m ? dif(s.nota, m) : ''}</span></div>${barras(f.map(x => ({ l: String(+x.d.slice(8)), v: x.x.sono?.nota ?? null, on: x.d === u.dia, t: `${dow(x.d)}, ${dt(x.d)}|${x.x.sono ? 'nota ' + x.x.sono.nota + ', ' + hm(x.x.sono.min) : 'sem relógio'}` })), { alt: 56, val: 'nada', dens: 3 })}<p class="ft"><span>Dormiu <b>${hm(s.min)}</b></span><span>HRV <b>${u.dados.hrv?.noite ?? '-'}</b></span></p>`,
+    return cx('Sono', `<div class="pz"><b class="vv">${s.nota}</b><span class="dl">${m ? dif(s.nota, m) : ''}</span></div>${traco(f, x => x.x.sono?.nota, x => String(+x.d.slice(8)), x => `nota ${x.x.sono.nota}, ${hm(x.x.sono.min)}`, 3)}<p class="ft"><span>Dormiu <b>${hm(s.min)}</b></span><span>HRV <b>${u.dados.hrv?.noite ?? '-'}</b></span></p>`,
       { ic: IC.lua, g: 'son', f: 'ir', a: 'sono', sub: falta ? `${quando(u.dia)}${falta === 1 ? ', a última com relógio' : ', a última com relógio'}` : '' });
   }
   function cardOntem() {
     const o = BO.soma1(hoje(), -1), f = faixa(o, 7), x = corpoDia(f[6].x); if (!x) return '';
     const m = med(f.slice(0, 6).map(y => corpoDia(y.x)?.passos)), parc = x.ate && x.ate.slice(0, 10) === o;
-    return cx('Ontem', `<div class="pz"><b class="vv">${n0(x.passos)}</b><span class="dl">passos${m && !parc ? ', ' + dif(x.passos, m) : ''}</span></div>${barras(f.map(y => ({ l: dow(y.d).slice(0, 3), v: corpoDia(y.x)?.passos ?? null, on: y.d === o, t: `${dow(y.d)}, ${dt(y.d)}|${corpoDia(y.x) ? n0(corpoDia(y.x).passos) + ' passos' : 'sem relógio'}` })), { alt: 56, val: 'nada' })}<p class="ft"><span>Body Battery <b>${x.bbMax ?? '-'}</b></span><span>Repouso <b>${x.fcRepouso ?? '-'} bpm</b></span></p>`,
+    return cx('Ontem', `<div class="pz"><b class="vv">${n0(x.passos)}</b><span class="dl">passos${m && !parc ? ', ' + dif(x.passos, m) : ''}</span></div>${traco(f, y => corpoDia(y.x)?.passos, y => dow(y.d).slice(0, 3), y => n0(corpoDia(y.x).passos) + ' passos', 1, 0)}<p class="ft"><span>Body Battery <b>${x.bbMax ?? '-'}</b></span><span>Repouso <b>${x.fcRepouso ?? '-'} bpm</b></span></p>`,
       { ic: IC.pulso, g: 'cor', f: 'ir', a: 'sono', sub: parc ? `o relógio só mandou até as ${+x.ate.slice(11, 13)}h` : '' });
   }
 

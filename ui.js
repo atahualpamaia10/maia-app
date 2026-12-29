@@ -68,26 +68,28 @@ const UI = (() => {
     }).join('')}</div>`;
   }
 
-  /* linha: séries sobre o mesmo eixo. xs: posição de 0 a 1 de cada ponto; dica(i): texto do ponto */
+  /* linha: séries sobre o mesmo eixo. xs: posição de 0 a 1 de cada ponto; dica(i): texto do ponto; limpo: sem eixo nem grade, pros cards do Início */
   const LN = new Map(); let nL = 0;
   const passo = (a, n) => { const r = a / n, p = 10 ** Math.floor(Math.log10(r)), q = r / p; return (q <= 1 ? 1 : q <= 2 ? 2 : q <= 2.5 ? 2.5 : q <= 5 ? 5 : 10) * p; };
-  function linha({ xs, series, rot, dica, alt = 220, min, max, fmt = curto, metas = [], pontos = [], ticks = 4 }) {
+  function linha({ xs, series, rot, dica, alt = 220, min, max, fmt = curto, metas = [], pontos = [], ticks = 4, limpo = false }) {
     const id = 'l' + ++nL, vs = series.flatMap(q => q.v.filter(v => v != null)).concat(metas.map(m => m.v));
     let lo = min ?? Math.min(...vs), hi = max ?? Math.max(...vs); if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
     const st = passo(hi - lo, ticks); lo = min ?? Math.floor(lo / st) * st; hi = Math.ceil(hi / st - 1e-9) * st;
     const X = i => xs[i] * 100, Y = v => 100 - (v - lo) / (hi - lo) * 100, p = v => v.toFixed(2);
-    const tr = q => { let d = '', pen = 0; q.v.forEach((v, i) => { if (v == null) { pen = 0; return; } d += (pen ? 'L' : 'M') + p(X(i)) + ' ' + p(Y(v)); pen = 1; }); return d; };
+    const tr = q => { let d = '', pen = 0; q.v.forEach((v, i) => { if (v == null) { pen = 0; return; } d += (pen ? 'L' : 'M') + p(X(i)) + ' ' + p(Y(v)) + (!pen && q.v[i + 1] == null ? 'h0' : ''); pen = 1; }); return d; };
+    /* pedaços sem buracos, pra área não atravessar dia vazio */
+    const pedacos = v => v.reduce((a, x, i) => { if (x == null) return a; if (i && v[i - 1] != null) a[a.length - 1].push(i); else a.push([i]); return a; }, []);
     let g = '', grade = '';
-    for (let t = lo; t <= hi + st / 1e3; t += st) grade += `<span class="rg" style="top:${p(Y(t))}%"><em>${fmt(Math.abs(t) < st / 1e3 ? 0 : t)}</em></span>`;
+    if (!limpo) for (let t = lo; t <= hi + st / 1e3; t += st) grade += `<span class="rg" style="top:${p(Y(t))}%"><em>${fmt(Math.abs(t) < st / 1e3 ? 0 : t)}</em></span>`;
     for (const q of series) {
       const cor = q.c || 'var(--c)';
-      if (q.area) { const pr = q.v.map((v, i) => v == null ? null : i).filter(i => i != null), chao = q.base || q.v.map(() => lo); if (pr.length) g += `<path d="${tr(q)}${pr.slice().reverse().map(i => 'L' + p(X(i)) + ' ' + p(Y(chao[i]))).join('')}Z" style="fill:${q.area === true ? `color-mix(in srgb,${cor} 13%,transparent)` : q.area}"/>`; }
+      if (q.area) { const chao = q.base || q.v.map(() => lo), pt = (i, v) => p(X(i)) + ' ' + p(Y(v)), pd = pedacos(q.v); if (pd.length) g += `<path d="${pd.map(l => 'M' + l.map(i => pt(i, q.v[i])).join('L') + l.slice().reverse().map(i => 'L' + pt(i, chao[i])).join('') + 'Z').join('')}" style="fill:${q.area === true ? `color-mix(in srgb,${cor} 13%,transparent)` : q.area}"/>`; }
       if (!q.so) g += `<path d="${tr(q)}" style="stroke:${cor}" class="t${q.dash ? ' ds' : ''}"/>`;
     }
     const mt = metas.map(m => `<span class="mt_" style="top:${p(Y(m.v))}%;--k:${m.c || 'var(--mute)'}"><em>${m.t}</em></span>`).join('');
     const marcas = pontos.map(m => `<b class="pt" style="left:${p(m.x * 100)}%;top:${p(Y(m.v))}%;--k:${m.c || 'var(--c)'}">${m.t ? `<em class="${m.x > .82 ? 'es' : ''}"${m.dy ? ` style="margin-bottom:${-m.dy}px"` : ''}>${m.t}</em>` : ''}</b>`).join('');
     LN.set(id, { xs, series, Y, dica }); if (LN.size > 40) LN.delete(LN.keys().next().value);
-    return `<div class="ln" data-ln="${id}" style="--h:${alt}px"><div class="pl">${grade}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${g}</svg>${mt}${marcas}<span class="cz" hidden></span></div><div class="ex">${rot.map(([x, t]) => `<span style="left:${p(x * 100)}%" class="${x < .04 ? 'in' : x > .96 ? 'fi' : ''}">${t}</span>`).join('')}</div></div>`;
+    return `<div class="ln${limpo ? ' lp' : ''}" data-ln="${id}" style="--h:${alt}px"><div class="pl">${grade}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${g}</svg>${mt}${marcas}<span class="cz" hidden></span></div><div class="ex">${rot.map(([x, t]) => `<span style="left:${p(x * 100)}%" class="${x < .04 ? 'in' : x > .96 ? 'fi' : ''}">${t}</span>`).join('')}</div></div>`;
   }
 
   /* dica: segue o mouse nas barras e na linha */
