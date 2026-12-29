@@ -1,7 +1,7 @@
 {
-  "name": "MAIA",
-  "short_name": "MAIA",
-  "description": "Dinheiro, futuro e corpo do Maia numa tela.",
+  "name": "lifeOS",
+  "short_name": "lifeOS",
+  "description": "Dinheiro, futuro e corpo numa tela.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

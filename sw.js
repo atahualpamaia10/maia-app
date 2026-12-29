@@ -1,12 +1,12 @@
-/* MAIA: service worker.
+/* lifeOS: service worker.
    Guarda o app pra abrir rápido e offline. Supabase (dados e login) sempre na rede.
    Subir a versão do CACHE a cada mudança de página ou de conta. */
 
-const CACHE = 'maia-v2';
+const CACHE = 'maia-v3';
 const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const LOCAL = [
   './', 'index.html', 'base.css', 'config.js', 'banco.js', 'logica.js', 'ui.js',
-  'app.js', 'store.js', 'carteira.js', 'office.js', 'corpo.js', 'relogio.js',
+  'app.js', 'store.js', 'carteira.js', 'office.js', 'corpo.js', 'relogio.js', 'avisos.js',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-mask.png', 'apple-touch-icon.png',
 ];
 
@@ -51,4 +51,26 @@ self.addEventListener('fetch', e => {
       return res;
     }).catch(() => caches.match(e.request).then(hit => hit || caches.match('index.html')))
   );
+});
+
+/* Avisos do robô: mostra a notificação e põe o número de troféus novos no ícone */
+self.addEventListener('push', e => {
+  const d = e.data ? e.data.json() : {};
+  e.waitUntil((async () => {
+    if (typeof d.badge === 'number' && self.navigator.setAppBadge) {
+      try { d.badge ? await self.navigator.setAppBadge(d.badge) : await self.navigator.clearAppBadge(); } catch (_) {}
+    }
+    await self.registration.showNotification(d.title || 'lifeOS', { body: d.body || '', tag: d.tag, icon: 'icon-192.png?v=2', data: { aba: d.aba || 'inicio' } });
+  })());
+});
+
+/* Tocou no aviso: abre o app na aba dele (se já estiver aberto, só troca a aba) */
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const aba = (e.notification.data && e.notification.data.aba) || 'inicio';
+  e.waitUntil((async () => {
+    const cs = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(c => c.url.startsWith(self.registration.scope));
+    if (cs.length) { await cs[0].focus(); cs[0].postMessage({ aba }); return; }
+    await self.clients.openWindow('./?aba=' + aba);
+  })());
 });

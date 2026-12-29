@@ -101,7 +101,7 @@ const App = (() => {
   const espera = '<section class="cx"><p class="vz">Carregando…</p></section>';
   function inicio() {
     const c = Corpo.pronto(), r = Relogio.pronto();
-    return `${c ? Corpo.chamada() : ''}${Office.aviso()}${Relogio.parado()}<div class="gd"><div class="duo">${Carteira.pronto() ? Carteira.cards() : espera}</div>
+    return `${c ? Corpo.chamada() : ''}${Avisos.barra()}${Office.aviso()}${Relogio.parado()}<div class="gd"><div class="duo">${Carteira.pronto() ? Carteira.cards() : espera}</div>
       ${c ? Corpo.cardHoje() : espera}${r ? Relogio.cardSono() + Relogio.cardOntem() : ''}${c ? Corpo.cardSete() : ''}</div>`;
   }
 
@@ -110,16 +110,16 @@ const App = (() => {
   function ajustes() {
     return `<div class="gd">${UI.cx('Tema', `<div class="tseg" style="margin:0 0 8px">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => `<button data-f="tema" data-a="${v}" class="${v === tema() ? 'is-active' : ''}" aria-pressed="${v === tema()}">${n}</button>`).join('')}</div><p class="nota">No automático, segue o tema do aparelho.</p>`)}
       ${UI.cx('Login', UI.ls([UI.li('', esc(Login.email), '', '<button class="btn perigo" data-f="sair">Sair</button>')]))}
-      ${Relogio.ajuste()}</div>`;
+      ${Avisos.ajuste()}${Relogio.ajuste()}</div>`;
   }
   UI.faz('tema', v => { if (v === 'auto') { localStorage.removeItem(TK); delete document.documentElement.dataset.theme; } else { localStorage.setItem(TK, v); document.documentElement.dataset.theme = v; } agora(); });
   UI.faz('sair', async () => { await Login.sai(); location.reload(); });
 
   /* ── selo de troféu novo, no menu ── */
-  function selar(p, n) { selos[p] = n; document.querySelectorAll(`[data-selo="${p}"]`).forEach(x => { x.textContent = n || ''; }); }
+  function selar(p, n) { selos[p] = n; document.querySelectorAll(`[data-selo="${p}"]`).forEach(x => { x.textContent = n || ''; }); if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); }
 
   /* ── puxar pra baixo e voltar pro app: busca tudo de novo ── */
-  const recarrega = () => Promise.all([Carteira.recarrega(), Office.recarrega(), Corpo.recarrega(), Relogio.recarrega()]);
+  const recarrega = () => Promise.all([Carteira.recarrega(), Office.recarrega(), Corpo.recarrega(), Relogio.recarrega(), Avisos.recarrega()]);
   const aberto = () => !!document.querySelector('dialog[open],[role=dialog]');
   const ptr = $('ptr'); let y0 = null;
   addEventListener('touchstart', e => { y0 = scrollY <= 0 && e.touches.length === 1 && !aberto() ? e.touches[0].clientY : null; ptr.style.transition = 'none'; }, { passive: true });
@@ -144,11 +144,12 @@ const App = (() => {
     });
   }
   async function liga() {
-    /* ao abrir, sempre o Início */
-    if (location.hash && location.hash !== '#inicio') history.replaceState(null, '', location.pathname + location.search);
+    /* ao abrir, sempre o Início; vindo de um aviso, a página dele */
+    const aba = new URLSearchParams(location.search).get('aba');
+    history.replaceState(null, '', location.pathname + (PAGS[aba] ? '#' + aba : ''));
     addEventListener('hashchange', vai); vai();
     if (!await Login.sessao()) await pedeLogin();
-    Office.liga(); Corpo.liga(); Relogio.liga();
+    Office.liga(); Corpo.liga(); Relogio.liga(); Avisos.recarrega().catch(() => {});
     Carteira.carrega().catch(e => erro('Não carregou as transações (' + (e.message || e) + '). Recarregue a página.'));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recarrega(); });
   }
@@ -159,6 +160,7 @@ const App = (() => {
     const troca = () => ocupado() ? setTimeout(troca, 1000) : location.reload();
     const tinha = !!navigator.serviceWorker.controller; let trocou;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!tinha || trocou) return; trocou = true; troca(); });
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data && PAGS[e.data.aba]) ir(e.data.aba); });
     navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update(); })).catch(() => {});
   }
 
