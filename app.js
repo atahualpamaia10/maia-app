@@ -77,6 +77,8 @@ const App = (() => {
   UI.faz('ir', p => { UI.fecha(); ir(p); });
 
   /* ── botão Novo ── */
+  const mac = matchMedia('(min-width:900px)'), poeNovo = () => mac.matches ? $('lado').querySelector('.marca').after($('novo')) : $('topo').querySelector('.tl').append($('novo'));
+  mac.addEventListener('change', poeNovo); poeNovo();
   const NOVO = [
     ['tx', 'din', PAGS.transacoes.i, 'Gasto ou receita', 'vai pra Transações'],
     ['compra', 'din', PAGS.cartoes.i, 'Compra no cartão', 'soma na fatura'],
