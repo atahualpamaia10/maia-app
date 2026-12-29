@@ -49,7 +49,7 @@ function falta1(cq, re) {
     return m && +m[2] - +m[1] === 1;
   });
 }
-const UM = { treino: 'treino', carga: 'aumento de carga', along: 'alongamento', medit: 'meditação' };
+const UM = { treino: 'treino', carga: 'aumento de carga', along: 'alongamento', medit: 'meditação', leit: 'leitura' };
 const mais1 = c => `Mais 1 ${UM[c.id.replace(/\d+$/, '')]} e sai o troféu de ${c.nome}.`;
 
 /* Troféu novo com o app fechado: espera 1 minuto; se o app estiver aberto, ele já comemorou e marcou. Cintura subindo, logo depois de medir. */
@@ -156,7 +156,7 @@ function noite(BO, s, hoje) {
   const protDia = d => { const x = vg(BO, s, d); return BO.totalDia(s.dias[d], x.plano).p >= 0.9 * x.meta.p; };
   for (let d = BO.soma1(hoje, -1); s.dias[d] && protDia(d); d = BO.soma1(d, -1)) ps++;
   if (ps === 6 && t.p < 0.9 * m.p && !ok('prot7')) linhas.push('Batendo a proteína hoje, sai a Semana de proteína.');
-  falta1(cq, /^(along|medit)\d+$/).filter(c => !(c.id.startsWith('along') ? dia.along : dia.medit)).slice(0, 1)
+  falta1(cq, /^(along|medit|leit)\d+$/).filter(c => !dia[c.id.replace(/\d+$/, '')]).slice(0, 1)
     .forEach(c => linhas.push(mais1(c)));
   return [{ title: 'Dia aberto', body: linhas.join(' '), aba: 'hoje', tag: 'noite' }];
 }
@@ -166,8 +166,8 @@ function semana(BO, s, hoje) {
   const seg = BO.segunda(hoje), ds = Array.from({ length: BO.entre(seg, hoje) + 1 }, (_, i) => BO.soma1(seg, i));
   const fech = ds.filter(d => BO.fechadoEm(s.dias, d, s.hist, s.plano, s.meta)).length;
   const tr = ds.reduce((a, d) => a + ((s.dias[d] || {}).treinos || []).length, 0);
-  const al = ds.filter(d => (s.dias[d] || {}).along).length, me = ds.filter(d => (s.dias[d] || {}).medit).length;
-  const linhas = [`${fech} de 7 dias fechados. ${tr} ${tr === 1 ? 'treino' : 'treinos'}, ${al} ${al === 1 ? 'alongamento' : 'alongamentos'} e ${me} ${me === 1 ? 'meditação' : 'meditações'}.`];
+  const al = ds.filter(d => (s.dias[d] || {}).along).length, me = ds.filter(d => (s.dias[d] || {}).medit).length, le = ds.filter(d => (s.dias[d] || {}).leit).length;
+  const linhas = [`${fech} de 7 dias fechados. ${tr} ${tr === 1 ? 'treino' : 'treinos'}, ${al} ${al === 1 ? 'alongamento' : 'alongamentos'}, ${me} ${me === 1 ? 'meditação' : 'meditações'} e ${le} ${le === 1 ? 'leitura' : 'leituras'}.`];
   const ser = BO.seriesMusc(s.treino, s.exs, seg, hoje);
   if (!Object.keys(ser).length) linhas.push('Sem musculação lançada.');
   else {

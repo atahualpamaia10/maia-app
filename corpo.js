@@ -80,18 +80,27 @@ function chamada(){
   const seq=BO.sequencia(dias,plano,meta(),h,hist),txt=f.length?`${/^1 |^o /.test(f[0])?'Falta':'Faltam'} ${f.length>1?f.slice(0,-1).join(', ')+' e '+f[f.length-1]:f[0]}`:fech?'Dia fechado, com treino':t.kcal>v.meta.kcal*1.1?`Passou ${n0(t.kcal-v.meta.kcal*1.1)} kcal do limite de hoje`:'Tudo marcado hoje';
   return hl(txt,seq?`${UI.pl(seq,'dia fechado seguido','dias fechados seguidos')}.`:'Fecha o dia pra começar uma sequência.',`<div class="dr"><a class="chp" href="#rewards"><span style="width:20px;height:20px">${CUP(N.i)}</span>Nível ${N.nome} <b>${N.feitos} de ${N.total}</b></a></div>`);
 }
-function cardHoje(){
-  const h=hojeISO(),v=vig(h),dia=dias[h]||{},t=BO.totalDia(dia,v.plano),n=BO.marcadas(dia,v.plano),tr=(dia.treinos||[]).length,tot=v.plano.refeicoes.length+1;
-  return cx('Hoje',prog((n+(tr?1:0))/tot)+`<div style="height:6px"></div>`+ls([...v.plano.refeicoes.map(r=>{const on=!!(dia.ref&&dia.ref[r.id]&&dia.ref[r.id].ok);return li(ck(on,'refHoje',r.id,r.nome),esc(r.nome),'',`<span class="dl">${esc(r.hora)}</span>`,{cls:on?'fe':'',f:'refeicao',a:h+'|'+r.id})}),li(ck(tr,'treinoHoje','','treino'),tr?esc((dia.treinos||[]).map(BO.nomeTipo).join(', ')):'Treino','',`<span class="dl">${tr?'feito':'11h'}</span>`,{cls:tr?'fe':'',f:'treinoHoje'})])+`<p class="ft"><span><b>${n0(t.kcal)}</b> de ${n0(v.meta.kcal)} kcal</span><span><b>${n0(t.p)} g</b> de ${n0(v.meta.p)} g de proteína</span></p>`,{cls:'r2',g:'cor',f:'ir',a:'hoje',dir:`<span class="tg${n+(tr?1:0)===tot?' bo_':''}">${n+(tr?1:0)} de ${tot}</span>`});
+/* treino, alongar, meditar e ler: a mesma lista no Início e na página Hoje. info: o texto de apoio de cada um */
+const ATV=[['along','Alongar','alongamento'],['medit','Meditar','meditação'],['leit','Ler','leitura']];
+const icTreino=l=>({futebol:IC.chuteira,corrida:IC.corrida})[l[0]]||IC.halter;
+function atividades(dia,fT,fH,info,hora){
+  const tr=dia.treinos||[],i=x=>`<i class="ih">${x}</i>`;
+  return'<li class="gh">Atividades</li>'+li(ck(tr.length,fT,'','treino')+i(icTreino(tr)),tr.length?esc(tr.map(BO.nomeTipo).join(', ')):'Treino',info('treinos'),hora?`<span class="dl">${tr.length?'feito':'11h'}</span>`:'',{cls:tr.length&&hora?'fe':'',f:fT})
+    +ATV.map(([k,n,r])=>li(ck(dia[k],fH,k,r)+i(IC[k==='leit'?'livro':k]),n,info(k),'',{cls:dia[k]&&hora?'fe':''})).join('');
 }
-/* 7 dias: círculo é a dieta, quadrado é o treino */
-function semana(clica){
+function cardHoje(){
+  const h=hojeISO(),v=vig(h),dia=dias[h]||{},t=BO.totalDia(dia,v.plano),n=BO.marcadas(dia,v.plano)+((dia.treinos||[]).length?1:0)+ATV.filter(([k])=>dia[k]).length,tot=v.plano.refeicoes.length+1+ATV.length;
+  return cx('Hoje',prog(n/tot)+`<div style="height:6px"></div>`+ls([...v.plano.refeicoes.map(r=>{const on=!!(dia.ref&&dia.ref[r.id]&&dia.ref[r.id].ok);return li(ck(on,'refHoje',r.id,r.nome),esc(r.nome),'',`<span class="dl">${esc(r.hora)}</span>`,{cls:on?'fe':'',f:'refeicao',a:h+'|'+r.id})}),atividades(dia,'treinoHoje','habHoje',()=>'',true)])+`<p class="ft"><span><b>${n0(t.kcal)}</b> de ${n0(v.meta.kcal)} kcal</span><span><b>${n0(t.p)} g</b> de ${n0(v.meta.p)} g de proteína</span></p>`,{cls:'hj',g:'cor',f:'ir',a:'hoje',dir:`<span class="tg${n===tot?' bo_':''}">${n} de ${tot}</span>`});
+}
+/* o que o gráfico Meus dias precisa de cada data */
+const resumoDia=k=>{const d=dias[k]||{},v=vig(k),t=BO.totalDia(d,v.plano);return{kcal:t.kcal||null,semProt:t.p<v.meta.p*.9,fechou:BO.fechadoEm(dias,k,hist,plano,meta()),faixa:[v.meta.kcal*.9,v.meta.kcal*1.1],at:{treinos:d.treinos||[],along:!!d.along,medit:!!d.medit,leit:!!d.leit}}};
+const desde=()=>Object.keys(dias).sort()[0]||hojeISO();
+function semana(){
   const h=hojeISO();let fe=0,tq=0;
-  const c=[6,5,4,3,2,1,0].map(i=>{const k=BO.soma1(h,-i),d=dias[k]||{},f=BO.fechadoEm(dias,k,hist,plano,meta()),p=BO.marcadas(d,vig(k).plano)>0,t=(d.treinos||[]).length;if(f)fe++;tq+=t;const T=clica?'button':'span';
-    return `<${T} class="${k===(clica?sel:h)?'h':''}"${clica?` data-f="dia" data-a="${k}"`:''} data-dica="${esc(`${CAP(DL[new Date(k+'T12:00').getDay()])}, ${dtxt(k)}|${f?'dieta fechada':p?'parte da dieta':'sem dieta marcada'}|${t?d.treinos.map(BO.nomeTipo).join(', '):'sem treino'}`)}">${dow(k)}<i class="${f?'f':p?'p':''}">${f?IC.ok:''}</i><i class="q ${t?'f':''}"></i></${T}>`}).join('');
+  const c=[6,5,4,3,2,1,0].map(i=>{const k=BO.soma1(h,-i),d=dias[k]||{},f=BO.fechadoEm(dias,k,hist,plano,meta()),p=BO.marcadas(d,vig(k).plano)>0,t=(d.treinos||[]).length;if(f)fe++;tq+=t;
+    return `<button class="${k===sel?'h':''}" data-f="dia" data-a="${k}" data-dica="${esc(`${CAP(DL[new Date(k+'T12:00').getDay()])}, ${dtxt(k)}|${f?'dieta fechada':p?'parte da dieta':'sem dieta marcada'}|${t?d.treinos.map(BO.nomeTipo).join(', '):'sem treino'}`)}">${dow(k)}<i class="${f?'f':p?'p':''}">${f?IC.ok:''}</i><i class="q ${t?'f':''}"></i></button>`}).join('');
   return{html:`<div class="sm">${c}</div>`,pe:`<div class="lg" style="margin-top:10px"><span><i style="border-radius:50%"></i>Dieta fechada <b>${fe} de 7</b></span><span><i style="--k:60%"></i>Treinos <b>${tq}</b></span></div>`};
 }
-const cardSete=()=>{const w=semana();return cx('Últimos 7 dias',w.html+w.pe,{ic:IC.semana,cls:'w2',g:'cor',f:'ir',a:'hoje'})};
 
 /* ── Hoje ── */
 function vHoje(){
@@ -104,14 +113,13 @@ function vHoje(){
   const mk=UI.s('hM','kcal'),nd=+UI.s('hN',14),fx=mk==='kcal'?[m.kcal*.9,m.kcal*1.1]:null,dd=Array.from({length:nd},(_,i)=>BO.soma1(h,i-nd+1));
   const g=UI.barras(dd.map(k=>{const d=dias[k],x=d?BO.totalDia(d,vig(k).plano):null,val=x?(mk==='kcal'?x.kcal:x.p):null;return{l:nd>14?dtxt(k):String(+k.slice(8)),v:val,on:k===sel,f:'dia',a:k,t:`${CAP(dow(k))} ${dtxt(k)}|${val==null?'nada lançado':n0(val)+(mk==='kcal'?' kcal':' g de proteína')}${d&&BO.fechadoEm(dias,k,hist,plano,meta())?'|dia fechado':''}`}}),{alt:200,val:nd>14?'on':'todos',faixa:fx,meta:mk==='kcal'?null:m.p*.9,dens:nd>14?5:1});
   const at=BO.atividades(dias),prox=(q)=>BO.MARCOS.find(x=>x>q);
-  const seq=BO.sequencia(dias,plano,meta(),h,hist),rec=BO.maiorSeq(Object.keys(dias),d=>BO.fechadoEm(dias,d,hist,plano,meta())),w=semana(true);
+  const seq=BO.sequencia(dias,plano,meta(),h,hist),rec=BO.maiorSeq(Object.keys(dias),d=>BO.fechadoEm(dias,d,hist,plano,meta())),w=semana();
   const nav=`<div class="dr"><button class="rb" data-f="diaAnda" data-a="-1" aria-label="Dia anterior">${IC.volta}</button><b>${eh?'Hoje':CAP(dow(sel))+' '+dtxt(sel)}</b><button class="rb" data-f="diaAnda" data-a="1" aria-label="Próximo dia" ${eh?'disabled':''}>${IC.vai}</button>${eh?'':'<button class="btn" data-f="dia" data-a="'+h+'">Hoje</button>'}</div>`;
   return hl(tit,`${n0(t.kcal)} de ${n0(m.kcal)} kcal, ${n0(t.p)} de ${n0(m.p)} g de proteína.`,nav)+`<div class="gd">
-  ${cx('Refeições',ls(pl.refeicoes.map(r=>{const e=dia.ref&&dia.ref[r.id]||{},its=itensDe(dia,r);return li(ck(e.ok,'ref',r.id,r.nome),esc(r.nome),e.troca?'trocou por '+esc(e.troca):esc(its.map(i=>i.n).join(', ')),`${n0(kcalDe(its))}<small>kcal, ${esc(r.hora)}</small>`,{cls:e.ok?'fe':'',f:'refeicao',a:sel+'|'+r.id})}))+(ex.length?`<h3 style="margin:12px 0 2px">Fora do plano</h3>`+ls(ex.map(i=>li('',esc(i.n),'',n0(BO.kcal(i))+' kcal'))):'')+`<p class="ft"><span>O dia fecha com as ${pl.refeicoes.length} refeições, 90% a 110% das calorias e 90% da proteína</span></p>`,{cls:'w2',dir:`<span class="tg${n===pl.refeicoes.length?' bo_':''}">${n} de ${pl.refeicoes.length}</span>`})}
+  ${cx('Refeições',ls(pl.refeicoes.map(r=>{const e=dia.ref&&dia.ref[r.id]||{},its=itensDe(dia,r);return li(ck(e.ok,'ref',r.id,r.nome),esc(r.nome),e.troca?'trocou por '+esc(e.troca):esc(its.map(i=>i.n).join(', ')),`${n0(kcalDe(its))}<small>kcal, ${esc(r.hora)}</small>`,{cls:e.ok?'fe':'',f:'refeicao',a:sel+'|'+r.id})}))+(ex.length?`<h3 style="margin:12px 0 2px">Fora do plano</h3>`+ls(ex.map(i=>li('',esc(i.n),'',n0(BO.kcal(i))+' kcal'))):'')+`<div style="height:14px"></div>`+ls([atividades(dia,'tipoTreino','hab',k=>`${at[k]} no total${prox(at[k])?', troféu nos '+prox(at[k]):''}`)])+`<p class="ft"><span>O dia fecha com as ${pl.refeicoes.length} refeições, 90% a 110% das calorias e 90% da proteína. Atividade não conta</span></p>`,{cls:'w2',dir:`<span class="tg${n===pl.refeicoes.length?' bo_':''}">${n} de ${pl.refeicoes.length}</span>`})}
   ${cx('Quanto já entrou',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">${an('Calorias',t.kcal,m.kcal,'')}${an('Proteína',t.p,m.p,'g')}</div>${hb([{n:'Carbo',v:`${n0(t.c)} de ${n0(m.c)} g`,p:t.c/m.c},{n:'Gordura',v:`${n0(t.g)} de ${n0(m.g)} g`,p:t.g/m.g}])}<p class="ft" style="margin-top:12px"><span>${CAP(faixaK)}. Gasto do dia: uns ${n0(BO.gasto(kg,perfil))} kcal</span></p>`)}
   ${cx('Dia a dia',`<div class="fl">${seg('hM',[['kcal','Calorias'],['p','Proteína']],mk,'O que mostrar')}</div>${g}<p class="nota" style="margin-top:8px">${mk==='kcal'?'A faixa é o que fecha o dia':'A linha é o mínimo que fecha o dia'}. Clica num dia pra abrir.</p>`,{cls:'w2',dir:seg('hN',[[14,'14 dias'],[30,'30']],nd,'Quantos dias')})}
-  <div class="pil">${cx('Também hoje',ls([li(ck(tr.length,'tipoTreino','','treino'),tr.length?esc(tr.map(BO.nomeTipo).join(', ')):'Treino',`${at.treinos} no total${prox(at.treinos)?', troféu nos '+prox(at.treinos):''}`,'',{f:'tipoTreino'}),li(ck(dia.along,'hab','along','alongamento'),'Alongar',`${at.along} no total${prox(at.along)?', troféu nos '+prox(at.along):''}`,''),li(ck(dia.medit,'hab','medit','meditação'),'Meditar',`${at.medit} no total${prox(at.medit)?', troféu nos '+prox(at.medit):''}`,'')]),{sub:'não contam pro dia fechado'})}
-  ${cx('Sequência',`<div class="pz"><b class="vv">${UI.pl(seq,'dia','dias')}</b><span class="dl">recorde ${rec}</span></div>${w.html}${w.pe}`)}</div></div>`;
+  <div class="pil">${cx('Sequência',`<div class="pz"><b class="vv">${UI.pl(seq,'dia','dias')}</b><span class="dl">recorde ${rec}</span></div>${w.html}${w.pe}`)}</div></div>`;
 }
 /* janela da refeição: o que tem nela, com os macros */
 function janRef(a){
@@ -236,7 +244,7 @@ function vRewards(){
 /* ── o que cada clique faz ── */
 UI.faz('ref',id=>marca(sel,id));UI.faz('refHoje',id=>marca(hojeISO(),id));UI.faz('refJan',a=>marca(...a.split('|')));UI.faz('refeicao',janRef);
 const marca=(d,id)=>salvaDia(d,x=>{const r=x.ref[id]||{};r.ok=!r.ok;if(!r.ok){delete r.itens;delete r.troca}x.ref[id]=r});
-UI.faz('hab',k=>salvaDia(sel,d=>{d[k]=!d[k]}));UI.faz('tipoTreino',()=>janTreino(sel));UI.faz('treinoHoje',()=>janTreino(hojeISO()));
+UI.faz('hab',k=>salvaDia(sel,d=>{d[k]=!d[k]}));UI.faz('habHoje',k=>salvaDia(hojeISO(),d=>{d[k]=!d[k]}));UI.faz('tipoTreino',()=>janTreino(sel));UI.faz('treinoHoje',()=>janTreino(hojeISO()));
 UI.faz('poeTreino',a=>{let[d,t]=a.split('|');if(!t){t=(prompt('Qual treino?')||'').trim().toLowerCase();if(!t)return}UI.fecha();salvaDia(d,x=>{x.treinos=(x.treinos||[]).concat(t)})});
 UI.faz('tiraTreino',a=>{const[d,i]=a.split('|');salvaDia(d,x=>{x.treinos=(x.treinos||[]).filter((_,j)=>j!==+i)})});
 UI.faz('dia',d=>{sel=d;App.agora()});UI.faz('diaAnda',n=>{const d=BO.soma1(sel,+n);if(d<=hojeISO())sel=d;App.agora()});
@@ -365,7 +373,7 @@ function liga(){
 }
 const VISTA={hoje:vHoje,treino:vTreino,medidas:vMedidas,rewards:vRewards};
 const peso=()=>{$('kg2').value='';$('kg2').placeholder='ex.: 88,4';$('dpeso').showModal()};
-return{liga,recarrega:()=>banco.recarrega(),pronto,chamada,cardHoje,cardSete,peso,
+return{liga,recarrega:()=>banco.recarrega(),pronto,chamada,cardHoje,resumoDia,desde,peso,
   pagina:p=>pronto()?VISTA[p]():ok?'<p class="vz">O plano ainda não foi carregado no banco.</p>':'',
   mostra(p){if(p==='hoje')sel=hojeISO();if(p!=='rewards')novosTela=[];trOff=0;calOff=0;clearTimeout(rwTimer);rwTimer=setTimeout(confere,0)},
   treinar(){janTreino(hojeISO())}};

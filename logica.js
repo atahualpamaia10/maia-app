@@ -129,15 +129,16 @@
   /* Gasto calórico como na planilha: Harris-Benedict com fator de atividade */
   const gasto = (kg, perfil) => (66.5 + 13.75 * kg + 5 * perfil.altura - 6.8 * perfil.idade) * perfil.fa;
 
-  /* Atividades do dia: treinos (lista de tipos), alongamento e meditação. Não entram no dia fechado. */
+  /* Atividades do dia: treinos (lista de tipos), alongamento, meditação e leitura. Não entram no dia fechado. */
   const TIPOS = { casa: 'Em casa', academia: 'Academia', futebol: 'Futebol', corrida: 'Corrida' };
   const nomeTipo = t => TIPOS[t] || t;
   function atividades(dias) {
-    const out = { treinos: 0, tipos: {}, along: 0, medit: 0 };
+    const out = { treinos: 0, tipos: {}, along: 0, medit: 0, leit: 0 };
     Object.values(dias).forEach(d => {
       (d && Array.isArray(d.treinos) ? d.treinos : []).forEach(t => { out.treinos++; out.tipos[t] = (out.tipos[t] || 0) + 1; });
       if (d && d.along) out.along++;
       if (d && d.medit) out.medit++;
+      if (d && d.leit) out.leit++;
     });
     return out;
   }
@@ -196,7 +197,7 @@
     const seq = (n, nv) => ({ id: 'seq' + n, nivel: nv, nome: n + ' dias seguidos', ok: best >= n, prog: `${Math.min(best, n)} de ${n}` });
     const ativ = (nv) => {
       const n = MARCOS[nv];
-      return [['treino', 'treinos', at.treinos], ['along', 'alongamentos', at.along], ['medit', 'meditações', at.medit]]
+      return [['treino', 'treinos', at.treinos], ['along', 'alongamentos', at.along], ['medit', 'meditações', at.medit], ['leit', 'leituras', at.leit]]
         .map(([k, nome, v]) => ({ id: k + n, nivel: nv, nome: n + ' ' + nome, ok: v >= n, prog: `${Math.min(v, n)} de ${n}` }));
     };
     /* Escadinhas: shape até 1,618 e braço contraído até 40, um degrau por nível */

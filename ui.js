@@ -7,6 +7,11 @@ const UI = (() => {
   const IC = {
     abre: I('<path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/>'), ok: I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), x: I('<path d="M6 6l12 12M18 6L6 18"/>'), volta: I('<path d="M14.5 6l-6 6 6 6"/>'), vai: I('<path d="M9.5 6l6 6-6 6"/>'),
     lua: I('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>'), pulso: I('<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>'), semana: I('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+    halter: I('<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>'), chuteira: I('<path d="M3.5 5.8c1.8 1 3.8 1 5.6 0l2.7 4.4c1.9 1.7 4.8 1.6 7 2.6 1.4.6 2 1.7 2 3.4H3.5z"/><path d="M11.4 9.6L9 11.2M6.2 16.2v3.2M12 16.2v3.2M17.8 16.2v3.2"/>'),
+    corrida: I('<circle cx="14.8" cy="4.6" r="1.9"/><path d="M13 8.5l-3.4 5 3.4 2.6-1 5M13 8.5L9 8l-2.5 3M13 8.5l2 3.5 3.5.6M9.6 13.5L8 17l-4 .5"/>'),
+    along: I('<circle cx="8.6" cy="6" r="2.1"/><path d="M10.4 10l2.1 5M12.5 15L9 21M12.5 15l4 6M10.4 10c2-2.6 4.6-4.4 8.6-5M10.8 11.2L6.6 14"/>'),
+    medit: I('<circle cx="12" cy="5" r="2.2"/><path d="M12 9.6c-3 0-4.4 2.4-5.6 6M12 9.6c3 0 4.4 2.4 5.6 6M12 9.6v5M4 19.6c3.2.6 5.4-.4 8-2.6 2.6 2.2 4.8 3.2 8 2.6"/>'),
+    livro: I('<path d="M12 6.8C10.2 5.4 7.6 4.9 4 4.9v12.6c3.6 0 6.2.5 8 1.9 1.8-1.4 4.4-1.9 8-1.9V4.9c-3.6 0-6.2.5-8 1.9zM12 6.8v12.6"/>'),
     mais: I('<path d="M12 5.5v13M5.5 12h13"/>'), menos: I('<path d="M5.5 12h13"/>'), fogo: I('<path d="M12 3.5c.5 3.5 5.5 5.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2-4.5.3 1.5 1 2.3 2 2.5C10.2 9.5 10.5 6 12 3.5z"/>'),
   };
 
@@ -68,10 +73,10 @@ const UI = (() => {
     }).join('')}</div>`;
   }
 
-  /* linha: séries sobre o mesmo eixo. xs: posição de 0 a 1 de cada ponto; dica(i): texto do ponto; limpo: sem eixo nem grade, pros cards do Início */
+  /* linha: séries sobre o mesmo eixo. xs: posição de 0 a 1 de cada ponto; dica(i): texto do ponto */
   const LN = new Map(); let nL = 0;
   const passo = (a, n) => { const r = a / n, p = 10 ** Math.floor(Math.log10(r)), q = r / p; return (q <= 1 ? 1 : q <= 2 ? 2 : q <= 2.5 ? 2.5 : q <= 5 ? 5 : 10) * p; };
-  function linha({ xs, series, rot, dica, alt = 220, min, max, fmt = curto, metas = [], pontos = [], ticks = 4, limpo = false }) {
+  function linha({ xs, series, rot, dica, alt = 220, min, max, fmt = curto, metas = [], pontos = [], ticks = 4 }) {
     const id = 'l' + ++nL, vs = series.flatMap(q => q.v.filter(v => v != null)).concat(metas.map(m => m.v));
     let lo = min ?? Math.min(...vs), hi = max ?? Math.max(...vs); if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
     const st = passo(hi - lo, ticks); lo = min ?? Math.floor(lo / st) * st; hi = Math.ceil(hi / st - 1e-9) * st;
@@ -80,7 +85,7 @@ const UI = (() => {
     /* pedaços sem buracos, pra área não atravessar dia vazio */
     const pedacos = v => v.reduce((a, x, i) => { if (x == null) return a; if (i && v[i - 1] != null) a[a.length - 1].push(i); else a.push([i]); return a; }, []);
     let g = '', grade = '';
-    if (!limpo) for (let t = lo; t <= hi + st / 1e3; t += st) grade += `<span class="rg" style="top:${p(Y(t))}%"><em>${fmt(Math.abs(t) < st / 1e3 ? 0 : t)}</em></span>`;
+    for (let t = lo; t <= hi + st / 1e3; t += st) grade += `<span class="rg" style="top:${p(Y(t))}%"><em>${fmt(Math.abs(t) < st / 1e3 ? 0 : t)}</em></span>`;
     for (const q of series) {
       const cor = q.c || 'var(--c)';
       if (q.area) { const chao = q.base || q.v.map(() => lo), pt = (i, v) => p(X(i)) + ' ' + p(Y(v)), pd = pedacos(q.v); if (pd.length) g += `<path d="${pd.map(l => 'M' + l.map(i => pt(i, q.v[i])).join('L') + l.slice().reverse().map(i => 'L' + pt(i, chao[i])).join('') + 'Z').join('')}" style="fill:${q.area === true ? `color-mix(in srgb,${cor} 13%,transparent)` : q.area}"/>`; }
@@ -89,7 +94,7 @@ const UI = (() => {
     const mt = metas.map(m => `<span class="mt_" style="top:${p(Y(m.v))}%;--k:${m.c || 'var(--mute)'}"><em>${m.t}</em></span>`).join('');
     const marcas = pontos.map(m => `<b class="pt" style="left:${p(m.x * 100)}%;top:${p(Y(m.v))}%;--k:${m.c || 'var(--c)'}">${m.t ? `<em class="${m.x > .82 ? 'es' : ''}"${m.dy ? ` style="margin-bottom:${-m.dy}px"` : ''}>${m.t}</em>` : ''}</b>`).join('');
     LN.set(id, { xs, series, Y, dica }); if (LN.size > 40) LN.delete(LN.keys().next().value);
-    return `<div class="ln${limpo ? ' lp' : ''}" data-ln="${id}" style="--h:${alt}px"><div class="pl">${grade}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${g}</svg>${mt}${marcas}<span class="cz" hidden></span></div><div class="ex">${rot.map(([x, t]) => `<span style="left:${p(x * 100)}%" class="${x < .04 ? 'in' : x > .96 ? 'fi' : ''}">${t}</span>`).join('')}</div></div>`;
+    return `<div class="ln" data-ln="${id}" style="--h:${alt}px"><div class="pl">${grade}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${g}</svg>${mt}${marcas}<span class="cz" hidden></span></div><div class="ex">${rot.map(([x, t]) => `<span style="left:${p(x * 100)}%" class="${x < .04 ? 'in' : x > .96 ? 'fi' : ''}">${t}</span>`).join('')}</div></div>`;
   }
 
   /* dica: segue o mouse nas barras e na linha */

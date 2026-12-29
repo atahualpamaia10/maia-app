@@ -104,7 +104,7 @@ const App = (() => {
   function inicio() {
     const c = Corpo.pronto(), r = Relogio.pronto();
     return `${c ? Corpo.chamada() : ''}${Avisos.barra()}${Office.aviso()}${Relogio.parado()}<div class="gd"><div class="duo">${Carteira.pronto() ? Carteira.cards() : espera}</div>
-      ${c ? Corpo.cardHoje() : espera}${r ? Relogio.cardSono() + Relogio.cardOntem() : ''}${c ? Corpo.cardSete() : ''}</div>`;
+      ${c ? Corpo.cardHoje() : espera}${c && r ? MeusDias.card() : espera}</div>`;
   }
 
   /* ── Ajustes ── */
