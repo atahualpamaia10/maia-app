@@ -12,8 +12,6 @@
   --m1:#f0d2b6;--m2_:#f8dcbc;--m3_:#fcc795;
 }
 :root[data-ceu][data-fase=tarde] .qi{background:#8a6f5c}
-/* a Carteira fica igual: à tarde, as caixas dela continuam brancas */
-:root[data-ceu][data-fase=tarde] body:has(.mec) main{--card:#fff;--line:#dde6f1}
 :root[data-ceu] :is(.sg button[aria-pressed=true],.tseg button.is-active){background:light-dark(#fff,#34436a)}
 :root[data-ceu] #baixo{background:light-dark(rgba(255,255,255,.8),rgba(26,37,66,.82))}:root[data-ceu][data-fase=tarde] #baixo{background:rgba(255,250,243,.84)}
 :root[data-ceu] #baixo a.on{color:var(--dest);background:var(--aba)}
@@ -29,7 +27,6 @@
 
 @media(min-width:900px){
   :root[data-ceu] #lado,:root[data-ceu] #topo{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-  :root[data-ceu] body:has(.mec) #ceu{width:220px}:root[data-ceu] body:has(.mec) #ceu :is(.sol,.lua){display:none}
   /* 2. Horizonte: astro grande nascendo e se pondo no canto de baixo */
   [data-ceu=horizonte] #ceu{--d:760px;--x:75%;--y:calc(100vh + 130px);--desce:210px}
   [data-ceu=horizonte] #ceu .sol{background:linear-gradient(180deg,var(--s1),color-mix(in srgb,var(--s1),var(--s2)) 24%,var(--s2) 52%);box-shadow:0 0 40px rgb(var(--sh_)/.9),0 0 200px rgb(var(--sh_)/.65),0 0 520px rgb(var(--sh_)/.35)}
@@ -41,7 +38,6 @@
   :root[data-ceu] #topo{background:none;box-shadow:0 1px 0 var(--mln)}
   #ceu{position:absolute;--d:42px;--x:calc(100% - 104px);--y:34px;--desce:34px}#ceu :is(.est,.nuv,.nut){background-size:620px auto}
   #topo:has(.mes:not([hidden])) #ceu :is(.sol,.lua){display:none}
-  :root[data-ceu] #topo:has(~main .mec){background:var(--bg)}:root[data-ceu] #topo:has(~main .mec) #ceu{display:none}
   [data-ceu=horizonte] #ceu{--d:196px;--x:calc(100% - 38px);--y:30px;--desce:40px}
   [data-ceu=horizonte][data-fase=noite] #ceu .lua{opacity:calc(var(--olua)*.55)}
   [data-ceu=horizonte][data-fase=noite] #topo:has(#sub a:nth-child(4)) #ceu .lua{opacity:calc(var(--olua)*.16)}

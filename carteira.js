@@ -174,7 +174,7 @@ function rendimentos() {
 const caixaConta = (a, apoio, barras, op, q, cls) => cx(esc(a.name), `<b class="vv ${accountBalance(a.id) < 0 ? 'neg' : ''}">${R(accountBalance(a.id))}</b><p class="apo">${apoio}</p>${UI.barras(barras, { alt: 170, larg: cls ? 430 : 250, ...op })}`, { cls, q, dir: `<button class="btn" data-f="editaConta" data-a="${a.id}">Editar</button>` });
 
 /* ── Carteira ──
-   A tela da Carteira, igual: mesmas medidas, letras, cores e textos (pedido do Maia). */
+   A tela da Carteira antiga: mesmas medidas, letras e textos, com as cores do tema (pedido do Maia). */
 function txRow(t, ym, sel) {
   const locked = isLocked(ym), sr = Store.seriesOf(t), parc = sr && sr.kind === 'installment' ? ` <span class="parc">(${t.series_index}/${sr.total})</span>` : '';
   const linha = (ico, meta, cls, sinal) => `<div class="m-tx${locked ? ' locked' : ''}${t.cleared ? ' cleared' : ''}"${locked ? '' : ` data-f="editaTx" data-a="${t.id}"`}><span class="ico">${ico}</span><button class="mid" ${locked ? 'disabled' : ''}><span class="desc">${esc(t.description)}${parc}</span><span class="meta">${meta}</span></button><span class="amt num ${cls}">${sinal}&nbsp;${fmt(t.amount)}</span><button class="chk num${t.cleared ? ' on' : ''}${locked ? ' ro' : ''}" data-f="consolida" data-a="${t.id}" aria-pressed="${t.cleared}" ${locked ? 'disabled' : ''} title="${t.cleared ? 'Consolidada' : 'Não consolidada'}" aria-label="${t.cleared ? 'Consolidada' : 'Consolidar'}: ${esc(t.description)}">&#10003;&#10003;</button></div>`;
