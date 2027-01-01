@@ -16,7 +16,7 @@ const MeusDias = (() => {
   }
   const R = [
     { k: 'nota', n: 'Sono', c: 'son', pag: 'sono', lo: 55, hi: 95, ref: 80, rt: 'bom, 80', ap: x => [hm(x.min)] },
-    { k: 'passos', n: 'Passos', c: 'cor', pag: 'sono', lo: 0, hi: 8000, ref: BO.META_PASSOS, rt: 'meta 5 mil', ap: () => [], dp: x => x.ate },
+    { k: 'passos', n: 'Passos', c: 'cor', pag: 'atividade', lo: 0, hi: 8000, ref: BO.META_PASSOS, rt: 'meta 5 mil', ap: () => [], dp: x => x.ate },
     { k: 'kcal', n: 'Dieta', c: 'lar', pag: 'hoje', ap: x => [sel == null ? 'kcal' : x.fechou ? 'kcal, fechou' : x.kcal < x.fx[0] ? 'kcal, abaixo' : x.kcal > x.fx[1] ? 'kcal, acima' : x.semProt ? 'faltou proteína' : 'kcal'] },
   ];
   const HAB = [['Treino', x => x.treinos.map(t => ({ futebol: 'chuteira', corrida: 'corrida' })[t] || 'halter')], ['Alongamento', x => x.along ? ['along'] : []], ['Meditação', x => x.medit ? ['medit'] : []], ['Leitura', x => x.leit ? ['livro'] : []]];

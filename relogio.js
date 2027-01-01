@@ -33,7 +33,6 @@ const Relogio = (() => {
     hrv: { n: 'HRV', v: x => x.hrv?.noite, f: v => n0(v) + ' ms', leg: 'variação da frequência cardíaca à noite; a faixa marca o intervalo normal', fx: l => { const u = [...l].reverse().find(x => x.x.hrv?.baixo); return u ? [u.x.hrv.baixo, u.x.hrv.alto] : null; }, min: 20 },
   };
   const MD = {
-    passos: { n: 'Passos', v: x => corpoDia(x)?.passos, f: v => n0(v) + ' passos', ref: BO.META_PASSOS, rt: 'meta', leg: 'passos por dia; a linha marca a meta de 5 mil' },
     bb: { n: 'Body Battery', v: x => corpoDia(x)?.bbMax, f: v => n0(v), max: 100, leg: 'maior nível de energia do dia, de 0 a 100' },
     rep: { n: 'Repouso', v: x => corpoDia(x)?.fcRepouso, f: v => n0(v) + ' bpm', min: 35, leg: 'batimento em repouso do dia; menor é melhor' },
     est: { n: 'Estresse', v: x => corpoDia(x)?.estresse, f: v => n0(v), max: 60, leg: 'estresse médio do dia, de 0 a 100; menor é melhor' },
@@ -50,7 +49,7 @@ const Relogio = (() => {
     const ns = noites(); if (!ns.length) return UI.vz('Nenhuma noite registrada pelo relógio.');
     const ult = ns[ns.length - 1].dia, sel = noite && ns.some(x => x.dia === noite) ? noite : ult, u = ns.find(x => x.dia === sel), s = u.dados.sono, h = u.dados.hrv || {};
     const n = +UI.s('sN', 14), k = UI.s('sM', 'nota'), M = MS[k], f = faixa(ult > hoje() ? ult : hoje(), n), com = f.filter(x => x.x.sono);
-    const mm = med(com.map(x => M.v(x.x))), nD = n, kD = UI.s('dM', 'passos'), D = MD[kD], fD = faixa(BO.soma1(hoje(), -1), nD), mD = med(fD.map(x => D.v(x.x)));
+    const mm = med(com.map(x => M.v(x.x))), nD = n, kD = MD[UI.s('dM')] ? UI.s('dM') : 'rep', D = MD[kD], fD = faixa(BO.soma1(hoje(), -1), nD), mD = med(fD.map(x => D.v(x.x)));
     const deve = s.precisava ? s.precisava - s.min : null, st = { BALANCED: 'equilibrado', UNBALANCED: 'fora do normal', LOW: 'baixo', POOR: 'ruim' }[h.status];
     let seq = 0; for (let i = ns.length - 1; i >= 0 && ns[i].dados.sono.nota >= 80; i--) seq++;
     const P = [['14', '14 dias'], ['30', '30'], ['90', '90']], ate = f[f.length - 1].d, fa = faixa(BO.soma1(ate, -n), n), C = t => t[0].toUpperCase() + t.slice(1);

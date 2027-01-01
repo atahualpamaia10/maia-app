@@ -1,4 +1,4 @@
-/* ── Corpo: Dieta, Treino, Medidas e Rewards (veio do The Journey; as contas ficam no logica.js) ── */
+/* ── Corpo: Dieta, Treino, Medidas e Rewards, nos grupos Saúde e Início (veio do The Journey; as contas ficam no logica.js) ── */
 const Corpo=(()=>{
 const{$,esc,n0,n1,hl,cx,seg,kpis,li,ls,hb,lk,ck,prog,anel,IC}=UI;
 const n2=v=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -143,11 +143,25 @@ function saldoMedidas(){
   BO.MED.forEach(([k,,dir])=>{const a=val(k);if(!dir||!a||a.m!==u||!a.dv)return;a.dv*dir>0?ok++:ru++});return{ok,ru};
 }
 
+/* treinos de um dia: os marcados no app ou os gravados pelo relógio, sem caminhada */
+const treinosDia=(d,rel=Relogio.treinos())=>Math.max(((dias[d]||{}).treinos||[]).length,rel.filter(x=>x.dia===d&&x.nome!=='Caminhada').length);
+/* o que o Resumo e a Atividade da Saúde precisam daqui */
+function ultimoTreino(){
+  const r=Relogio.treinos().find(x=>x.nome!=='Caminhada'),d=Object.keys(dias).filter(k=>(dias[k].treinos||[]).length).sort().pop();
+  return d&&(!r||d>=r.dia)?{d,nome:BO.nomeTipo(dias[d].treinos[dias[d].treinos.length-1])}:r?{d:r.dia,nome:r.nome}:null;
+}
+const refeicoes=d=>{const p=vig(d).plano;return{n:BO.marcadas(dias[d]||{},p),de:p.refeicoes.length}};
+function resumoMedidas(){
+  const o=BO.ordena(meds),u=o[o.length-1];if(!u)return null;const sh=BO.shapeAtual(meds);
+  return{l:[['cintura','Cintura'],['abdomen','Abdômen'],['ombro','Ombro'],['bracoCD','Braço contraído'],['coxaD','Coxa'],['pantD','Panturrilha']].map(([k,n])=>({n,dir:LBL[k][1],...val(k)})).filter(x=>x.v),shape:sh?n3(sh.valor):'',quando:rotM(u),prox:BO.proximas(meds,pesos,hojeISO()).medir};
+}
+const grafVo2=()=>{const l=serieVo2().filter(x=>x.data>=BO.soma1(hojeISO(),-365));return l.length?grafMed([['vo2','']],{src:l,un:'',alt:190,metas:[{v:54,t:'meta 54'}]}):UI.vz('Nenhum VO2 registrado nos últimos 12 meses.')};
+
 /* ── Treino ── */
 /* o alto da página: VO2, treinos e séries em 30 dias contra os 30 anteriores, e o saldo das medidas */
 function treinoCima(h,rel,w8){
   const v=serieVo2(),a=v[v.length-1],b=v[v.length-2],M=saldoMedidas(),dia=n=>BO.soma1(h,-n);
-  const tr=(de,n)=>{let t=0;for(let i=de;i<de+n;i++){const d=dia(i);t+=Math.max(((dias[d]||{}).treinos||[]).length,rel.filter(x=>x.dia===d&&x.nome!=='Caminhada').length)}return t};
+  const tr=(de,n)=>{let t=0;for(let i=de;i<de+n;i++)t+=treinosDia(dia(i),rel);return t};
   const sr=de=>Object.values(BO.seriesMusc(treino,exs,dia(de+29),dia(de))).reduce((p,q)=>p+q,0),s1=sr(0),s0=sr(30),ini=Object.keys(treino).sort()[0];
   return kpis([['VO2 máx.',a?n1(a.v.vo2):'-',a?'':'sem registro',{f:'missao',a:'vo2',s:UI.mini(v.slice(-12).map(x=>x.v.vo2)),d:a&&b?UI.delta(a.v.vo2,b.v.vo2,{f:x=>n1(x)+(x<2?' ponto':' pontos'),com:'que em '+rotM(b)}):''}],
     ['Treinos em 30 dias',tr(0,30),'',{s:UI.mini([7,6,5,4,3,2,1,0].map(i=>tr(i*7,7))),d:UI.delta(tr(0,30),tr(30,30),{f:x=>UI.pl(x,'treino','treinos')}),q:'Treinos marcados no app ou gravados pelo relógio, sem contar caminhada.'}],
@@ -394,7 +408,7 @@ function liga(){
 }
 const VISTA={hoje:vHoje,treino:vTreino,medidas:vMedidas,rewards:vRewards};
 const peso=()=>{$('kg2').value='';$('kg2').placeholder='ex.: 88,4';$('dpeso').showModal()};
-return{liga,recarrega:()=>banco.recarrega(),pronto,muda,chamada,cardHoje,resumoDia,desde,peso,
+return{treinosDia,ultimoTreino,refeicoes,resumoMedidas,grafVo2,vo2:serieVo2,pesos:()=>pesos.slice().sort((a,b)=>a.data<b.data?-1:1),liga,recarrega:()=>banco.recarrega(),pronto,muda,chamada,cardHoje,resumoDia,desde,peso,
   pagina:p=>pronto()?VISTA[p]():ok?'<p class="vz">O plano ainda não foi carregado no banco.</p>':'',
   mostra(p){if(p==='hoje')sel=hojeISO();if(p!=='rewards')novosTela=[];trOff=0;calOff=0;clearTimeout(rwTimer);rwTimer=setTimeout(confere,0)},
   treinar(){janTreino(hojeISO())}};

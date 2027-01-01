@@ -157,3 +157,14 @@ body:has(.mec){--mi:var(--ink);--mm:var(--mute);--ml:var(--line);--mls:color-mix
 /* Rotina diária: bloco verde nos dias completos, atrás dos ícones */
 .hbs{position:relative;flex:none}.hbs .pt_{z-index:1}.dc{position:absolute;inset:0 12px 0 calc(var(--L) + 12px);pointer-events:none;--m:min(24px,calc(100%/var(--n) + 1.4px))}
 .dc i{position:absolute;top:3px;bottom:3px;left:calc(var(--a) - var(--m)/2);width:calc(var(--b) - var(--a) + var(--m));border-radius:10px;border:1px solid color-mix(in srgb,var(--din) 45%,var(--card));background:color-mix(in srgb,var(--din) 12%,var(--card))}.ha.ok{color:var(--din)}
+
+/* ── Saúde: cartões do Resumo e barras abaixo da meta ── */
+.s-son{--c:var(--son)}.s-cor{--c:var(--cor)}.s-lar{--c:var(--lar)}.s-din{--c:var(--din)}.s-ver{--c:light-dark(#b0414f,#ee8f98)}
+.sc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.sc>button{display:flex;flex-direction:column;min-width:0;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);padding:12px 14px;cursor:pointer}.sc>button:hover{background:var(--soft)}
+.sc .t{display:flex;align-items:center;gap:7px;font-size:12.5px;line-height:17px;font-weight:600;color:var(--c)}.sc .t svg{width:16px;height:16px;flex:none}
+.sc b.v{height:30px;margin-top:5px;white-space:nowrap;font:700 22px/30px var(--sis);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.sc b.v small{font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--mute);margin-left:5px}.sc b.v .nota_{min-width:38px;height:27px;font-size:18px;letter-spacing:0;vertical-align:1px}
+.sc .s{font-size:12px;line-height:17px;color:var(--mute);margin-bottom:10px}.mb{display:flex;align-items:flex-end;gap:2px;height:38px;margin-top:auto}.mb i{flex:1;min-width:0;border-radius:2px 2px 0 0;background:color-mix(in srgb,var(--c) 30%,var(--card))}.mb i.u{background:var(--c)}.mb i.z{background:var(--line);height:2px}
+.ab .tr>i{background:color-mix(in srgb,var(--c) 38%,var(--card))!important}.tv li em .dt{margin:0;justify-content:flex-end}.tv .ls .ih svg{color:var(--c)}
+@media(min-width:900px){.sc{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+@media(min-width:900px) and (max-height:820px){#lado a[data-p]{min-height:28px}#lado h2{margin:8px 10px 2px}}

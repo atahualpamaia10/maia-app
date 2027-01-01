@@ -5,6 +5,7 @@ const UI = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const I = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
+    onda: I('<path d="M3 12h4l2.500-6 4 12 2.500-6h5"/>'), ar: I('<path d="M4 9h10a2.500 2.500 0 1 0-2.500-2.500M4 13h14a2.500 2.500 0 1 1-2.500 2.500M4 17h7"/>'), peso: I('<rect x="4" y="4.500" width="16" height="15.500" rx="3"/><path d="M8.500 10a3.500 3.500 0 0 1 7 0zM12 10l1.200-2"/>'),
     abre: I('<path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/>'), ok: I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), x: I('<path d="M6 6l12 12M18 6L6 18"/>'), volta: I('<path d="M14.5 6l-6 6 6 6"/>'), vai: I('<path d="M9.5 6l6 6-6 6"/>'),
     lua: I('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>'), pulso: I('<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>'), semana: I('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
     halter: I('<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>'), chuteira: I('<path d="M3.5 5.8c1.8 1 3.8 1 5.6 0l2.7 4.4c1.9 1.7 4.8 1.6 7 2.6 1.4.6 2 1.7 2 3.4H3.5z"/><path d="M11.4 9.6L9 11.2M6.2 16.2v3.2M12 16.2v3.2M17.8 16.2v3.2"/>'),

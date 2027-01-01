@@ -2,11 +2,11 @@
    Guarda o app pra abrir rápido e offline. Supabase (dados e login) sempre na rede.
    Subir a versão do CACHE a cada mudança de página ou de conta. */
 
-const CACHE = 'maia-v38';
+const CACHE = 'maia-v39';
 const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const LOCAL = [
   './', 'index.html', 'base.css', 'novo.css', 'ceu.css', 'ceu.js', 'config.js', 'banco.js', 'logica.js', 'ui.js', 'campo.js',
-  'app.js', 'store.js', 'carteira.js', 'office.js', 'tarefas.js', 'corpo.js', 'relogio.js', 'meusdias.js', 'avisos.js',
+  'app.js', 'store.js', 'carteira.js', 'office.js', 'tarefas.js', 'corpo.js', 'relogio.js', 'saude.js', 'meusdias.js', 'avisos.js',
   'ceu-nuvens.webp', 'ceu-tarde.webp', 'ceu-estrelas.webp', 'ceu-lua.webp', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-mask.png', 'apple-touch-icon.png',
 ];
 
