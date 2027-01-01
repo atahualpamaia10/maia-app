@@ -106,7 +106,7 @@ const App = (() => {
   function inicio() {
     const c = Corpo.pronto(), r = Relogio.pronto();
     return `${c ? Corpo.chamada() : ''}${Avisos.barra()}${Office.aviso()}${Relogio.parado()}<div class="gd">${Carteira.pronto() ? Carteira.cards() : espera}
-      ${c ? Corpo.cardHoje() : espera}${c && r ? MeusDias.card() : espera}</div>`;
+      ${c ? Corpo.cardHoje() : espera}${Tarefas.card()}${c && r ? MeusDias.card() : espera}</div>`;
   }
 
   /* ── Ajustes ── */

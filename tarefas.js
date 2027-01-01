@@ -15,10 +15,10 @@ const Tarefas = (() => {
   const dizHora = h => h ? +h.slice(0, 2) + 'h' + (h.slice(3) === '00' ? '' : h.slice(3)) : '';
   /* hora sem data: hoje, ou amanhã se a hora já passou */
   const comData = (data, hora) => data || !hora ? data : BO.soma1(hoje(), hora > new Date().toTimeString().slice(0, 5) ? 0 : 1);
-  const quandoTxt = x => [x.longo || falta(x.data) ? prazo(x.data) : '', dizHora(x.hora)].filter(Boolean).join(', ');
+  const quandoTxt = (x, h) => [h || x.longo || falta(x.data) ? prazo(x.data) : '', dizHora(x.hora)].filter(Boolean).join(', ');
   const grupo = x => { if (!x.data) return 4; const n = falta(x.data); return n < 0 ? 0 : n === 0 ? 1 : n <= 7 ? 2 : 3; };
   const GR = ['Atrasadas', 'Hoje', 'Próximos 7 dias', 'Depois', 'Sem data'];
-  const linha = x => li(ck(x.feita, 'tarefaOk', x.id, x.nome), esc(x.nome), x.nota ? esc(x.nota) : '', x.feita ? `<span class="dl">${dm(x.feita)}</span>` : x.data && quandoTxt(x) ? `<span class="dl${falta(x.data) < 0 ? ' atr' : ''}">${quandoTxt(x)}</span>` : '', { f: 'tarefa', a: x.id, cls: x.feita ? 'fe' : '' });
+  const linha = (x, h) => li(ck(x.feita, 'tarefaOk', x.id, x.nome), esc(x.nome), x.nota ? esc(x.nota) : '', x.feita ? `<span class="dl">${dm(x.feita)}</span>` : x.data && quandoTxt(x, h) ? `<span class="dl${falta(x.data) < 0 ? ' atr' : ''}">${quandoTxt(x, h)}</span>` : '', { f: 'tarefa', a: x.id, cls: x.feita ? 'fe' : '' });
 
   function topo() {
     const a = abertas(), at = a.filter(x => grupo(x) === 0).length, h = a.filter(x => grupo(x) === 1).length;
@@ -27,16 +27,22 @@ const Tarefas = (() => {
   function lista() {
     if (!L) return cx('A fazer', vz('Carregando…'));
     const a = abertas(), c = a.filter(x => !x.longo), g = a.filter(x => x.longo), f = feitas(), n = l => l.length ? `<span class="dl">${l.length}</span>` : '';
-    return cx('Curto prazo', c.length ? ls(GR.map((g, i) => { const l = c.filter(x => grupo(x) === i); return l.length ? `<li class="gh">${g}</li>` + l.map(linha).join('') : ''; })) : vz('Nenhuma tarefa de curto prazo.'), { dir: n(c) })
-      + `<div>${cx('Longo prazo', g.length ? ls(g.map(linha)) : vz('Nenhuma tarefa de longo prazo.'), { dir: n(g) })}` + (f.length ? cx('Concluídas', ls(f.slice(0, 5).map(linha)) + (f.length > 5 ? `<p class="ft">${lk('Ver todas', 'tarefasFeitas')}</p>` : '')) : '') + '</div>';
+    return cx('Curto prazo', c.length ? ls(GR.map((g, i) => { const l = c.filter(x => grupo(x) === i); return l.length ? `<li class="gh">${g}</li>` + l.map(x => linha(x)).join('') : ''; })) : vz('Nenhuma tarefa de curto prazo.'), { dir: n(c) })
+      + `<div>${cx('Longo prazo', g.length ? ls(g.map(x => linha(x))) : vz('Nenhuma tarefa de longo prazo.'), { dir: n(g) })}` + (f.length ? cx('Concluídas', ls(f.slice(0, 5).map(x => linha(x))) + (f.length > 5 ? `<p class="ft">${lk('Ver todas', 'tarefasFeitas')}</p>` : '')) : '') + '</div>';
   }
   const tipo = l => `<div class="sg tfp" role="group" aria-label="Prazo">${[['', 'Curto prazo'], ['1', 'Longo prazo']].map(([v, n]) => `<button type="button" data-f="tarefaTipo" data-a="${v}" aria-pressed="${!!v === !!l}">${n}</button>`).join('')}</div>`;
   const pagina = () => `<div class="tf"><div id="tfTopo">${topo()}</div>
     <div id="tfLista">${lista()}</div></div>`;
 
+  /* caixa do Início: as de curto prazo, na ordem da data, e o caminho pra página */
+  function card() {
+    const c = abertas().filter(x => !x.longo), n = abertas().length;
+    return cx('Tarefas', !L ? vz('Carregando…') : c.length ? ls(c.slice(0, 6).map(x => linha(x, true))) : vz('Nenhuma tarefa de curto prazo.'), { g: 'tar', cls: 'w3 tfi', dir: n ? lk(c.length > 6 || n > c.length ? `Ver todas (${n})` : 'Ver todas', 'ir', 'tarefas') : '' });
+  }
+
   function pinta() {
     App.conta('tarefas', abertas().filter(x => grupo(x) < 2).length);
-    const a = UI.$('tfTopo'), b = UI.$('tfLista'); if (a) { a.innerHTML = topo(); b.innerHTML = lista(); }
+    const a = UI.$('tfTopo'), b = UI.$('tfLista'); if (a) { a.innerHTML = topo(); b.innerHTML = lista(); } else if (App.pag() === 'inicio') App.pinta();
     UI.atualiza();
   }
   async function grava(id, o) {
@@ -56,7 +62,7 @@ const Tarefas = (() => {
   UI.faz('tarefaTipo', v => document.querySelectorAll('#tfEd .tfp button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === v)));
   UI.faz('tarefaOk', async id => { const x = acha(id); if (!x) return; await grava(id, limpa({ ...x, feita: x.feita ? '' : hoje() })); });
   UI.faz('tarefaSemData', () => { document.querySelector('#tfEd [name=data]').value = ''; document.querySelector('#tfEd [name=hora]').value = ''; document.querySelector('[data-f=tarefaSemData]').hidden = true; });
-  UI.faz('tarefasFeitas', () => UI.abre({ g: 'tar', t: 'Concluídas', h: () => ls(feitas().map(linha)) || vz('Nenhuma tarefa concluída.') }));
+  UI.faz('tarefasFeitas', () => UI.abre({ g: 'tar', t: 'Concluídas', h: () => ls(feitas().map(x => linha(x))) || vz('Nenhuma tarefa concluída.') }));
   UI.faz('tarefaApaga', async id => {
     if (del !== id) { del = id; document.querySelector('[data-f=tarefaApaga]').textContent = 'Confirmar exclusão'; return; }
     try { await db.doc('tarefas/' + id).delete(); UI.fecha(); } catch (e) { document.querySelector('#tfEd .erro').textContent = 'Não excluiu. Tente de novo.'; }
@@ -73,5 +79,5 @@ const Tarefas = (() => {
   });
 
   function liga(banco) { db = banco; db.collection('tarefas').onSnapshot(s => { L = s.docs.map(d => ({ id: d.id, ...d.data() })); pinta(); }, () => App.erro('As tarefas pararam de atualizar. Recarregue a página.')); }
-  return { liga, pagina, nova: () => janela() };
+  return { liga, pagina, card, nova: () => janela() };
 })();
