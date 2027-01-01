@@ -29,7 +29,7 @@ const Relogio = (() => {
   /* ── página Sono ── */
   const MS = {
     nota: { n: 'Nota', v: x => x.sono?.nota, f: v => n0(v), ref: 80, rt: 'bom', min: 40, max: 100, leg: 'nota de 0 a 100 da Garmin; a linha marca 80, considerada boa' },
-    horas: { n: 'Horas', v: x => x.sono && x.sono.min / 60, f: v => hm(v * 60), rt: 'ideal', leg: 'horas dormidas por noite; a linha marca a necessidade média de sono', refF: l => med(l.map(x => x.x.sono?.precisava && x.x.sono.precisava / 60)) },
+    horas: { n: 'Horas', v: x => x.sono && x.sono.min / 60, f: v => hm(v * 60), ref: 7, rt: 'mínimo', leg: 'horas dormidas por noite; a linha marca o mínimo de 7 horas' },
     hrv: { n: 'HRV', v: x => x.hrv?.noite, f: v => n0(v) + ' ms', leg: 'variação da frequência cardíaca à noite; a faixa marca o intervalo normal', fx: l => { const u = [...l].reverse().find(x => x.x.hrv?.baixo); return u ? [u.x.hrv.baixo, u.x.hrv.alto] : null; }, min: 20 },
   };
   const MD = {
@@ -41,8 +41,9 @@ const Relogio = (() => {
   const ESC = `<div class="lg" style="margin-top:10px">${['Até 59', '60 a 79', '80 a 89', '90 ou mais'].map((t, i) => `<span><i class="nt${i}"></i>${t}</span>`).join('')}</div>`;
   function graf(M, f, sel, clica) {
     const p = f.length > 14, cur = v => M === MS.horas ? hm(v * 60) : UI.curto(v);
-    return barras(f.map(x => ({ l: p ? dt(x.d) : String(+x.d.slice(8)), v: M.v(x.x) ?? null, on: x.d === sel, cls: clica && x.x.sono ? 'nt' + UI.nivel(x.x.sono.nota) : '', f: clica && x.x.sono ? 'noite' : '', a: x.d, t: `${dow(x.d)}, ${dt(x.d)}|${M.v(x.x) == null ? 'sem relógio' : M.f(M.v(x.x))}` })),
-      { alt: clica ? 226 : 178, val: p ? 'on' : 'todos', fmt: cur, meta: M.refF ? M.refF(f) : M.ref ?? null, metaT: M.rt || '', faixa: M.fx ? M.fx(f) : null, min: M.min ?? null, max: M.max || 0, dens: p ? Math.ceil(f.length / 6) : 1 });
+    const g = barras(f.map(x => ({ l: p ? dt(x.d) : String(+x.d.slice(8)), v: M.v(x.x) ?? null, on: x.d === sel, cls: clica && x.x.sono ? 'nt' + UI.nivel(x.x.sono.nota) : '', f: clica && x.x.sono ? 'noite' : '', a: x.d, t: `${dow(x.d)}, ${dt(x.d)}|${M.v(x.x) == null ? 'sem relógio' : M.f(M.v(x.x))}` })),
+      { alt: clica ? 226 : 178, val: p ? 'on' : 'todos', fmt: cur, meta: M.ref ?? null, metaT: M.rt || '', faixa: M.fx ? M.fx(f) : null, min: M.min ?? null, max: M.max || 0, dens: p ? Math.ceil(f.length / 6) : 1 });
+    return clica ? `<div class="refclara">${g}</div>` : g;   // refclara: linha de referência mais clara
   }
   function pagina() {
     if (!L) return '';
