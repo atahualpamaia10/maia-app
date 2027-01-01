@@ -213,10 +213,11 @@ function salvaRoad(){
 /* ── Financiamento ── */
 const finOk=()=>+fin.saldo>0&&+fin.parcela>0&&!isNaN(ym(fin.mes));
 const sj=l=>l.reduce((a,x)=>a+x.ju,0);
+/* o alto da página é o contrato de verdade, só com a parcela. Os dois simuladores não mexem aqui */
 function finCima(){
-  const B=ym(fin.mes),S0=finSim(fin),S=finSim(fin,extraV),f0=B+S0.length-1,f1=B+S.length-1;
-  return hl(`Quitação prevista: ${mesAno(f1)}`,`Em ${dur(Math.max(0,f1-(Y0*12+M0)))||'menos de um mês'}, ${extraV?`com ${mil(extraV)} de amortização extra por mês`:'sem amortização extra'}.`,'<div class="dr"><button class="btn" data-f="finAtual">Atualizar saldo</button></div>')
-    +kpis([['Saldo devedor',rs(fin.saldo),'parcela de '+ymTxt(B)],['Parcelas restantes',`${S.length} de ${S0.length}`],['Prazo antecipado',f0>f1?dur(f0-f1):'nenhum mês'],['Economia de juros',mil(sj(S0)-sj(S))]]);
+  const B=ym(fin.mes),S=finSim(fin),f=B+S.length-1,pr=+fin.prazo||0,re=+fin.restante||0;
+  return hl(`Quitação prevista: ${mesAno(f)}`,`Em ${dur(Math.max(0,f-(Y0*12+M0)))||'menos de um mês'}, pagando só a parcela.`,'<div class="dr"><button class="btn" data-f="finAtual">Atualizar saldo</button></div>')
+    +kpis([['Saldo devedor',rs(fin.saldo),'parcela de '+ymTxt(B)],...(pr&&re?[['Parcelas concluídas',`${pr-re} de ${pr}`]]:[]),['Parcelas restantes',S.length],['Juros até o fim',mil(sj(S))]]);
 }
 const CORF=['color-mix(in srgb,var(--c) 40%,var(--trk))','color-mix(in srgb,var(--c) 70%,var(--trk))','var(--c)'];
 const cen=()=>{const l=[{x:0,n:'Sem extra',c:'var(--mute)'},...linhas.map((x,k)=>({x,k,n:mil(x),c:CORF[k]}))];if(extraV&&!l.some(c=>c.x===extraV))l.push({x:extraV,n:mil(extraV),c:'var(--ink)',d:1});return l};
@@ -229,13 +230,13 @@ function finGraf(){
     dica:m=>mesAno(B+m)+UI.d2(cs.map(c=>[c.n,m<c.v.length-1?mil(c.v[m]):'quitado']))});
 }
 function finParc(){
-  const p=finSim(fin,extraV)[0];if(!p)return '';const ex=(+fin.seguro||0)+(+fin.taxa||0);
-  return `<div class="pz"><b class="vv">${rs(+fin.parcela+(p.e||0))}</b><span class="dl">${p.e?`com ${mil(p.e)} de extra`:'sem extra'}</span></div>${UI.faixa([{n:'Amortização',v:p.am+p.e,t:mil(p.am+p.e)},{n:'Juros',v:p.ju,t:mil(p.ju)},{n:'Seguro e taxa',v:ex,t:mil(ex)}])}<p class="ft" style="margin-top:12px"><span><b>${Math.round((p.am+p.e)/(+fin.parcela+p.e)*100)}%</b> do valor amortiza a dívida</span></p>`;
+  const p=finSim(fin)[0];if(!p)return '';const ex=(+fin.seguro||0)+(+fin.taxa||0);
+  return `<div class="pz"><b class="vv">${rs(+fin.parcela)}</b></div>${UI.faixa([{n:'Amortização',v:p.am,t:mil(p.am)},{n:'Juros',v:p.ju,t:mil(p.ju)},{n:'Seguro e taxa',v:ex,t:mil(ex)}])}<p class="ft" style="margin-top:12px"><span><b>${Math.round(p.am/(+fin.parcela)*100)}%</b> do valor amortiza a dívida</span></p>`;
 }
-/* simulador: compara o plano atual (com a amortização mensal dele) com o mesmo plano mais um valor pago hoje. Não grava nada */
+/* dois simuladores separados, os dois contra o contrato só com a parcela: x é o extra de todo mês, u é o valor pago uma vez, hoje */
 const REF=[5000,10000,20000,30000,50000,100000];
-function simula(u){
-  const A=finSim(fin,extraV),N=finSim(fin,extraV,u),B=ym(fin.mes);
+function simula(u,x=0){
+  const A=finSim(fin),N=finSim(fin,x,u),B=ym(fin.mes);
   return{A,N,meses:A.length-N.length,juros:sj(A)-sj(N),fA:mesAno(B+A.length-1),fN:N.length?mesAno(B+N.length-1):'hoje'};
 }
 const tempo=r=>r.meses>0?dur(r.meses):r.juros>0?'menos de 1 mês':'nenhum mês';
@@ -244,18 +245,21 @@ function finSimu(){
   return kpis([['Economia de juros',mil(r.juros)],['Redução do prazo',tempo(r)]])
     +`<div class="tx cmp"><table><thead><tr><th></th><th class="d">Hoje</th><th class="d">Com ${mil(simV)}</th></tr></thead><tbody>${[['Quitação',r.fA,r.fN],['Parcelas restantes',r.A.length,r.N.length],['Juros até o fim',mil(sj(r.A)),mil(sj(r.N))]].map(([n,a,b])=>`<tr><td>${n}</td><td class="d mu">${a}</td><td class="d"><b>${b}</b></td></tr>`).join('')}</tbody></table></div>`;
 }
+function finMes(){
+  const r=simula(0,extraV);
+  return `<div class="rcs" style="grid-template-columns:minmax(0,1fr)">${[['Quitação',r.fN],['Redução do prazo',tempo(r)],['Economia de juros',mil(r.juros)]].map(([n,v])=>`<div><span>${n}</span><b>${v}</b></div>`).join('')}</div>`;
+}
 function finRef(){
   return `<div class="tx ref"><table><thead><tr><th>Amortização</th><th class="d">Prazo menor em</th><th class="d">Economia de juros</th></tr></thead><tbody>${REF.map(v=>{const r=simula(v);return `<tr data-f="simV" data-a="${v}"${v===simV?' class="on"':''}><td><button class="lk">${mil(v)}</button></td><td class="d">${tempo(r)}</td><td class="d"><b>${mil(r.juros)}</b></td></tr>`}).join('')}</tbody></table></div>`;
 }
 function vFin(){
   if(!finOk())return hl('Financiamento da casa',ok?'Preenche a atualização do banco pra começar.':'Carregando…','<div class="dr"><button class="btn cheio" data-f="finAtual">Preencher</button></div>');
-  const so=UI.s('fV','meu')==='meu',pr=+fin.prazo||0,re=+fin.restante||0;
+  const so=UI.s('fV','meu')==='meu';
   return `<div id="fCima">${finCima()}</div><div class="gd" style="margin-top:14px">
-  ${cx('Evolução do saldo devedor',`<div class="fl">${seg('fV',[['meu','Meu plano'],['comp','Comparar cenários']],so?'meu':'comp','O que mostrar')}</div>${so?'':`<div class="fl">${linhas.map((x,k)=>`<label class="inb" style="flex:1 1 130px;border-left:3px solid ${CORF[k]}"><span>R$</span><input class="lin" data-k="${k}" inputmode="decimal" aria-label="Extra por mês da linha ${k+1}" value="${Math.round(x).toLocaleString('pt-BR')}"></label>`).join('')}</div>`}<div id="fGraf">${finGraf()}</div><p class="ft" style="margin-top:8px"><span>Estimativa com a TR de ${p4(trP(fin))} ao mês</span>${lk('Metodologia do cálculo','finComo')}</p>`,{cls:'w2',q:'Saldo devedor previsto mês a mês, com e sem a amortização extra.'})}
-  <div class="pil">${cx('Amortização mensal',`<label class="inb"><span>R$</span><input id="extraIn" inputmode="decimal" aria-label="Amortização extra por mês" value="${extraV?Math.round(extraV).toLocaleString('pt-BR'):''}" placeholder="0"><span>por mês</span></label>`,{q:'Valor pago todo mês além da parcela. Altera a data de quitação.'})}
-  ${cx('Próxima parcela',`<div id="fParc">${finParc()}</div>`)}
-  ${pr&&re?cx('Parcelas do contrato',`<div class="pz"><b class="vv">${pr-re} de ${pr}</b><span class="dl">concluídas</span></div>${UI.prog((pr-re)/pr,'al')}`,{q:'Parcelas pagas mais as eliminadas pela amortização extra.'}):''}</div>
-  ${cx('Simulador de amortização',`<div class="fl"><label class="inb" style="flex:1 1 150px"><span>R$</span><input id="simIn" inputmode="decimal" aria-label="Valor da amortização única" value="${simV?Math.round(simV).toLocaleString('pt-BR'):''}" placeholder="0"><span>uma vez</span></label></div><div id="fSim">${finSimu()}</div>`,{cls:'hf',q:'Efeito de um único pagamento feito hoje, com redução do prazo, comparado ao plano atual. Não altera o plano.'})}
+  ${cx('Evolução do saldo devedor',`<div class="fl">${seg('fV',[['meu','Simulação mensal'],['comp','Comparar cenários']],so?'meu':'comp','O que mostrar')}</div>${so?'':`<div class="fl">${linhas.map((x,k)=>`<label class="inb" style="flex:1 1 130px;border-left:3px solid ${CORF[k]}"><span>R$</span><input class="lin" data-k="${k}" inputmode="decimal" aria-label="Extra por mês da linha ${k+1}" value="${Math.round(x).toLocaleString('pt-BR')}"></label>`).join('')}</div>`}<div id="fGraf">${finGraf()}</div><p class="ft" style="margin-top:8px"><span>Estimativa com a TR de ${p4(trP(fin))} ao mês</span>${lk('Metodologia do cálculo','finComo')}</p>`,{cls:'w2',q:'Saldo devedor previsto mês a mês, só com a parcela e com a amortização mensal simulada.'})}
+  <div class="pil">${cx('Simulador de amortização mensal',`<label class="inb"><span>R$</span><input id="extraIn" inputmode="decimal" aria-label="Amortização extra por mês" value="${extraV?Math.round(extraV).toLocaleString('pt-BR'):''}" placeholder="0"><span>por mês</span></label><div id="fMes" style="margin-top:12px">${finMes()}</div>`,{q:'Efeito de pagar esse valor todo mês além da parcela, comparado a pagar só a parcela.'})}
+  ${cx('Próxima parcela',`<div id="fParc">${finParc()}</div>`)}</div>
+  ${cx('Simulador de amortização única',`<div class="fl"><label class="inb" style="flex:1 1 150px"><span>R$</span><input id="simIn" inputmode="decimal" aria-label="Valor da amortização única" value="${simV?Math.round(simV).toLocaleString('pt-BR'):''}" placeholder="0"><span>uma vez</span></label></div><div id="fSim">${finSimu()}</div>`,{cls:'hf',q:'Efeito de um único pagamento feito hoje, com redução do prazo, comparado a pagar só a parcela.'})}
   ${cx('Economia por valor',`<div id="fRef">${finRef()}</div>`,{cls:'hf',q:'Efeito de cada valor pago uma única vez, hoje. Clique em um valor para simular.'})}</div>`;
 }
 function janFin(){
@@ -291,7 +295,7 @@ document.addEventListener('input',e=>{const el=e.target;
   if(el.id!=='extraIn'&&!el.classList.contains('lin'))return;
   const v=el.value.trim()===''?0:parse(el.value,'money');el.closest('.inb').classList.toggle('bad',v===null);if(v===null)return;
   if(el.id==='extraIn')extraV=v;else linhas[+el.dataset.k]=v;
-  poe('fCima',finCima());poe('fGraf',finGraf());poe('fParc',finParc());poe('fSim',finSimu());poe('fRef',finRef());
+  poe('fGraf',finGraf());poe('fMes',finMes());
   clearTimeout(salvaX);salvaX=setTimeout(async()=>{if(!db)return;try{await db.doc('config/amortiza').set({extra:extraV,linhas})}catch(err){erro('Não salvou a amortização ('+(err&&err.code||'erro')+').')}},700)});
 
 async function salvar(f){
