@@ -134,7 +134,25 @@ function janTreino(d){
   UI.abre({g:'cor',t:'Tipo de treino',s:d===hojeISO()?'é possível marcar mais de um por dia':dtxt(d),h:()=>{const tr=(dias[d]||{}).treinos||[];return `<div class="chips">${Object.entries(BO.TIPOS).map(([k,l])=>`<button class="chp" data-f="poeTreino" data-a="${d}|${k}">${l}</button>`).join('')}<button class="chp" data-f="poeTreino" data-a="${d}|">Outro</button></div>${tr.length?'<h3>Marcados</h3>'+ls(tr.map((t,i)=>li('',esc(BO.nomeTipo(t)),'',`<button class="btn perigo" data-f="tiraTreino" data-a="${d}|${i}">Tirar</button>`))):''}`}});
 }
 
+/* VO2 no tempo: o histórico da Garmin com os que ele mandou por cima. Troféu e missão olham só os que ele mandou */
+const serieVo2=()=>{const m=Object.fromEntries(Relogio.vo2().map(x=>[x.data,x]));vo2.forEach(x=>{m[x.data]={data:x.data,v:{vo2:+x.valor}}});return BO.ordena(Object.values(m))};
+/* as medidas da última medição contra a anterior de cada uma: quantas foram pro lado bom e pro ruim */
+function saldoMedidas(){
+  const o=BO.ordena(meds),u=o[o.length-1];let ok=0,ru=0;if(!u)return null;
+  BO.MED.forEach(([k,,dir])=>{const a=val(k);if(!dir||!a||a.m!==u||!a.dv)return;a.dv*dir>0?ok++:ru++});return{ok,ru};
+}
+
 /* ── Treino ── */
+/* o alto da página: VO2, treinos e séries em 30 dias contra os 30 anteriores, e o saldo das medidas */
+function treinoCima(h,rel,w8){
+  const v=serieVo2(),a=v[v.length-1],b=v[v.length-2],M=saldoMedidas(),dia=n=>BO.soma1(h,-n);
+  const tr=(de,n)=>{let t=0;for(let i=de;i<de+n;i++){const d=dia(i);t+=Math.max(((dias[d]||{}).treinos||[]).length,rel.filter(x=>x.dia===d&&x.nome!=='Caminhada').length)}return t};
+  const sr=de=>Object.values(BO.seriesMusc(treino,exs,dia(de+29),dia(de))).reduce((p,q)=>p+q,0),s1=sr(0),s0=sr(30),ini=Object.keys(treino).sort()[0];
+  return kpis([['VO2 máx.',a?n1(a.v.vo2):'-',a?'':'sem registro',{f:'missao',a:'vo2',s:UI.mini(v.slice(-12).map(x=>x.v.vo2)),d:a&&b?UI.delta(a.v.vo2,b.v.vo2,{f:x=>n1(x)+(x<2?' ponto':' pontos'),com:'que em '+rotM(b)}):''}],
+    ['Treinos em 30 dias',tr(0,30),'',{s:UI.mini([7,6,5,4,3,2,1,0].map(i=>tr(i*7,7))),d:UI.delta(tr(0,30),tr(30,30),{f:x=>UI.pl(x,'treino','treinos')}),q:'Treinos marcados no app ou gravados pelo relógio, sem contar caminhada.'}],
+    ['Séries em 30 dias',n1(s1),s0?'':ini?'registradas desde '+dtxt(ini):'',{s:s0?UI.mini(w8.map(x=>x.v)):'',d:s0?UI.delta(s1,s0,{f:n1}):'',q:'A mesma conta de Séries por semana: cada série vale para todos os músculos que trabalha, e o secundário conta meia.'}],
+    ['Saldo das medidas',M?(M.ok>M.ru?'+':M.ok<M.ru?'−':'')+UI.pl(Math.abs(M.ok-M.ru),'ponto','pontos'):'-',M?`<i class="pos">${M.ok} ${M.ok===1?'melhorou':'melhoraram'}</i>, <i class="${M.ru?'neg':''}">${M.ru} ${M.ru===1?'piorou':'pioraram'}</i>`:'sem medição',{cls:'sdm',q:'Medidas que melhoraram menos as que pioraram, da última medição contra a anterior. Cintura e abdômen melhoram quando diminuem. Quadril não conta.'}]]);
+}
 const nomeMusc=k=>(BO.MUSC.find(m=>m[0]===k)||[k,k])[1];
 function vTreino(){
   const h=hojeISO(),M=metasTr(),sem=UI.s('tM','semana')==='semana',s0=BO.segunda(h);
@@ -152,7 +170,7 @@ function vTreino(){
   const w8=[-7,-6,-5,-4,-3,-2,-1,0].map(n=>{const a=BO.soma1(s0,7*n),v=Object.values(BO.seriesMusc(treino,exs,a,BO.soma1(a,6))).reduce((p,q)=>p+q,0);return{n,a,v}});
   const notas=Object.keys(treino).sort().reverse().flatMap(d=>(treino[d].notas||[]).map(n=>[d,n])),rel=Relogio.pronto()?Relogio.treinos():[],nN=UI.s('nN','')==='1'?99:3;
   const tit=okM===BO.MUSC.length?`Todos os músculos na meta${sem?' semanal':''}`:`${okM} de ${BO.MUSC.length} músculos na meta${sem?' semanal':''}`;
-  return hl(tit,sg.livres.length?`Prioridade: ${sg.livres.slice(0,3).map(m=>m.nome.toLowerCase()).join(', ')}.`:sg.faltando?'Músculos pendentes em descanso.':'Semana completa.')+`<div class="gd">
+  return hl(tit,sg.livres.length?`Prioridade: ${sg.livres.slice(0,3).map(m=>m.nome.toLowerCase()).join(', ')}.`:sg.faltando?'Músculos pendentes em descanso.':'Semana completa.')+treinoCima(h,rel,w8)+`<div class="gd" style="margin-top:14px">
   ${cx('Séries por músculo',`<div class="fl" style="justify-content:space-between">${seg('tO',[['falta','Mais pendentes'],['corpo','Ordem do corpo']],ford,'Ordem')}<div style="display:flex;align-items:center;gap:4px"><button class="rb" data-f="trAnda" data-a="-1" aria-label="Anterior">${IC.volta}</button><b>${per}</b><button class="rb" data-f="trAnda" data-a="1" aria-label="Próximo" ${trOff>=0?'disabled':''}>${IC.vai}</button></div></div>${cMus}<p class="ft" style="margin-top:14px"><span><b>${n1(tot)}</b> ${tot===1?'série':'séries'} no total</span></p>`,{cls:'w2',q:'Séries feitas por músculo. O traço marca o mínimo da semana e a sombra, a faixa recomendada.',dir:seg('tM',[['semana','Semana'],['mes','Mês']],sem?'semana':'mes','Período')})}
   <div class="pil">${cx('Prioridades de treino',sg.livres.length?ls(sg.livres.map(m=>li('',esc(m.nome),m.ult?'último treino '+ha(m.ult):'sem treino ainda','faltam '+n1(m.falta),{f:'musculo',a:m.k}))):UI.vz(sg.faltando?'Músculos pendentes em descanso.':'Todos os músculos na meta.'),{q:'Músculos com mais séries pendentes, fora os treinados hoje e ontem.'})}
   ${cx('Séries por semana',UI.barras(w8.map(x=>({l:dtxt(x.a),v:x.v,on:sem&&x.n===trOff,f:'trSem',a:x.n,t:`Semana de ${dtxt(x.a)}|${n1(x.v)} séries`})),{alt:80,dens:3,fmt:v=>v?n1(v):''}))}
@@ -224,8 +242,8 @@ function janMissao(k){
   if(k==='shape')return UI.abre({g:'cor',t:'Road to 1.618',s:'volta do ombro dividida pela cintura',h:()=>{const sh=BO.shapeAtual(meds);if(!sh)return UI.vz('Nenhuma medição de ombro e cintura.');const L=BO.shapeLevel(sh.valor),c=sh.med.v.cintura,b=sh.med.v.ombro,l=o.filter(m=>m.v&&m.v.ombro&&m.v.cintura).map(m=>({...m,v:{s:m.v.ombro/m.v.cintura}}));
     return kpis([['Atual',n3(sh.valor),'level '+L.n],['Próximo level',n2(L.meta)],['Meta','1,618']])+UI.barras(l.map((m,i)=>({l:esc(rotM(m)),v:m.v.s,on:i===l.length-1,t:`${rotM(m)}|${n3(m.v.s)}`})),{alt:130,min:1.2,max:1.65,meta:1.618,fmt:n2})+'<h3>Para atingir a meta</h3>'+ls([li('','Mantendo a cintura em '+n1(c),'','ombro de '+n1(c*1.618)),li('','Mantendo o ombro em '+n1(b),'','cintura de '+n1(b/1.618))])}});
   if(k==='braco')return UI.abre({g:'cor',t:'Road to 40',s:'braço contraído, em cm',h:()=>grafMed([['bracoCD','direito'],['bracoCE','esquerdo']],{metas:[{v:40,t:'40 cm'}]})+'<div class="lg"><span><i class="li_"></i>Direito</span><span><i class="li_" style="--k2:var(--lar)"></i>Esquerdo</span></div>'});
-  const vs=BO.ordena(vo2.map(x=>({data:x.data,v:{vo2:+x.valor}})));
-  UI.abre({g:'cor',t:'VO2 Elite',s:'o número do Garmin, com a meta de 54',h:()=>(vs.length?grafMed([['vo2','']],{src:vs,un:'',metas:[{v:54,t:'Superior, 54'}]}):UI.vz('Nenhum VO2 registrado.'))+'<h3>Pra 30 a 39 anos</h3>'+ls([['Bom',44],['Excelente',48.3],['Superior',54]].map(([n,v])=>{const x=vs.length?vs[vs.length-1].v.vo2:0;return li(`<span class="tg${x>=v?' bo_':''}">${x>=v?'feito':'falta '+n1(v-x)}</span>`,n,'',n1(v))}))});
+  const vs=serieVo2();
+  UI.abre({g:'cor',t:'VO2 Elite',s:'medições do Garmin, com a meta de 54',h:()=>(vs.length?grafMed([['vo2','']],{src:vs,un:'',metas:[{v:54,t:'Superior, 54'}]}):UI.vz('Nenhum VO2 registrado.'))+'<h3>Pra 30 a 39 anos</h3>'+ls([['Bom',44],['Excelente',48.3],['Superior',54]].map(([n,v])=>{const x=vs.length?vs[vs.length-1].v.vo2:0;return li(`<span class="tg${x>=v?' bo_':''}">${x>=v?'feito':'falta '+n1(v-x)}</span>`,n,'',n1(v))}))});
 }
 
 /* ── Rewards ── */

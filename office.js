@@ -214,11 +214,11 @@ function salvaRoad(){
 /* ── Financiamento ── */
 const finOk=()=>+fin.saldo>0&&+fin.parcela>0&&!isNaN(ym(fin.mes));
 const sj=l=>l.reduce((a,x)=>a+x.ju,0);
-/* o alto da página é o contrato de verdade, só com a parcela. Os dois simuladores não mexem aqui */
+/* o alto da página conta a parcela mais a amortização mensal do simulador (decisão do Maia). A amortização única não entra */
 function finCima(){
-  const B=ym(fin.mes),S=finSim(fin),f=B+S.length-1,pr=+fin.prazo||0,re=+fin.restante||0,pg=fin.inicio?B-ym(fin.inicio):0,el=pr-re-pg; // pg: meses desde a primeira parcela; el: as que a amortização tirou do prazo
-  return hl(`Quitação prevista: ${mesAno(f)}`,`Em ${dur(Math.max(0,f-(Y0*12+M0)))||'menos de um mês'}, pagando só a parcela.`,'<div class="dr"><button class="btn" data-f="finAtual">Atualizar saldo</button></div>')
-    +kpis([['Saldo devedor',rs(fin.saldo),'parcela de '+ymTxt(B)],...(pg>0?[['Parcelas pagas',pg,el>0?`mais ${el} eliminada${el>1?'s':''} por amortização`:'']]:[]),['Parcelas restantes',S.length,pr?'de '+pr:''],['Juros até o fim',mil(sj(S))]]);
+  const B=ym(fin.mes),A=finSim(fin),S=finSim(fin,extraV),f=B+S.length-1,so=mesAno(B+A.length-1),pr=+fin.prazo||0,re=+fin.restante||0,pg=fin.inicio?B-ym(fin.inicio):0,el=pr-re-pg; // pg: meses desde a primeira parcela; el: as que a amortização tirou do prazo
+  return hl(`Quitação prevista: ${mesAno(f)}`,`Em ${dur(Math.max(0,f-(Y0*12+M0)))||'menos de um mês'}, ${extraV?`com ${mil(extraV)} por mês além da parcela. Só com a parcela: ${so}`:'pagando só a parcela'}.`,'<div class="dr"><button class="btn" data-f="finAtual">Atualizar saldo</button></div>')
+    +kpis([['Saldo devedor',rs(fin.saldo),'parcela de '+ymTxt(B)],...(pg>0?[['Parcelas pagas',pg,el>0?`mais ${el} eliminada${el>1?'s':''} por amortização`:'']]:[]),['Parcelas restantes',S.length,extraV?A.length+' só com a parcela':pr?'de '+pr:''],['Juros até o fim',mil(sj(S)),extraV?mil(sj(A))+' só com a parcela':'']]);
 }
 const CORF=['color-mix(in srgb,var(--c) 40%,var(--trk))','color-mix(in srgb,var(--c) 70%,var(--trk))','var(--c)'];
 const cen=()=>{const l=[{x:0,n:'Sem extra',c:'var(--mute)'},...linhas.map((x,k)=>({x,k,n:mil(x),c:CORF[k]}))];if(extraV&&!l.some(c=>c.x===extraV))l.push({x:extraV,n:mil(extraV),c:'var(--ink)',d:1});return l};
@@ -244,7 +244,7 @@ const tempo=r=>r.meses>0?dur(r.meses):r.juros>0?'menos de 1 mês':'nenhum mês';
 function finSimu(){
   const r=simula(simV);
   return kpis([['Economia de juros',mil(r.juros)],['Redução do prazo',tempo(r)]])
-    +`<div class="tx cmp"><table><thead><tr><th></th><th class="d">Hoje</th><th class="d">Com ${mil(simV)}</th></tr></thead><tbody>${[['Quitação',r.fA,r.fN],['Parcelas restantes',r.A.length,r.N.length],['Juros até o fim',mil(sj(r.A)),mil(sj(r.N))]].map(([n,a,b])=>`<tr><td>${n}</td><td class="d mu">${a}</td><td class="d"><b>${b}</b></td></tr>`).join('')}</tbody></table></div>`;
+    +`<div class="tx cmp"><table><thead><tr><th></th><th class="d">Só a parcela</th><th class="d">Com ${mil(simV)}</th></tr></thead><tbody>${[['Quitação',r.fA,r.fN],['Parcelas restantes',r.A.length,r.N.length],['Juros até o fim',mil(sj(r.A)),mil(sj(r.N))]].map(([n,a,b])=>`<tr><td>${n}</td><td class="d mu">${a}</td><td class="d"><b>${b}</b></td></tr>`).join('')}</tbody></table></div>`;
 }
 function finMes(){
   const r=simula(0,extraV);
@@ -297,7 +297,7 @@ document.addEventListener('input',e=>{const el=e.target;
   if(el.id!=='extraIn'&&!el.classList.contains('lin'))return;
   const v=el.value.trim()===''?0:parse(el.value,'money');el.closest('.inb').classList.toggle('bad',v===null);if(v===null)return;
   if(el.id==='extraIn')extraV=v;else linhas[+el.dataset.k]=v;
-  poe('fGraf',finGraf());poe('fMes',finMes());
+  poe('fCima',finCima());poe('fGraf',finGraf());poe('fMes',finMes());
   salvaAmort()});
 
 async function salvar(f){

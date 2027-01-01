@@ -147,6 +147,7 @@ body:has(.mec){--mi:var(--ink);--mm:var(--mute);--ml:var(--line);--mls:color-mix
 .g-tar{--c:var(--dest)}.tf .cx{margin-top:14px}#tfLista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}.tf [hidden]{display:none}.tfp button{flex:1 1 auto}.tf .ls>li.gh{font-weight:600}
 @media(max-width:899px){#tfLista{grid-template-columns:minmax(0,1fr)}}
 .fo textarea{display:block;width:100%;margin-top:5px;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:var(--sh);color:var(--ink);font:17px/1.35 var(--sis);resize:none}.fo textarea:focus{border-color:var(--foco);outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--foco) 18%,transparent)}@media(min-width:900px){.fo textarea{padding:8px 11px;font-size:14px}}
+.kp .sdm small i{font-style:normal;font-weight:600;white-space:nowrap}
 .tf .dl.atr{color:var(--menos)}
 .md .tu{--L:116px}.md .pt_ u em.bx{top:2px;bottom:auto}.md .pt_ u em{text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 2px var(--card)}
 .bs>*>small{font-size:11px}
