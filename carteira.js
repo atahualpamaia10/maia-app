@@ -154,12 +154,13 @@ const isRendimento = t => t.type === 'income' && (/rend/i.test(t.description) ||
 const reservaConta = () => S.accounts.find(a => /reserva/i.test(a.name));
 function rendimentos() {
   const r = reservaConta(); if (!r) return null;
-  const cur = U.currentYM();
-  let m = [-5, -4, -3, -2, -1, 0].map(n => U.addMonthsYM(cur, n)).map(ym => ({ ym, v: S.transactions.filter(t => t.account_id === r.id && U.ymOf(t.date) === ym && isRendimento(t)).reduce((a, t) => a + t.amount, 0) }));
+  const cur = U.currentYM(), hj = U.todayStr(), sel = new Set([r.id]), saldo = accountBalance(r.id);
+  /* saldo no fim de cada mês: o de hoje menos o que entrou e saiu depois */
+  let m = [-5, -4, -3, -2, -1, 0].map(n => U.addMonthsYM(cur, n)).map(ym => ({ ym, v: S.transactions.filter(t => U.ymOf(t.date) > ym && t.date <= hj).reduce((a, t) => a - signedSel(t, sel), saldo) }));
   while (m.length > 1 && m[0].v === 0) m.shift();
   /* 30 dias até hoje (n = 0) e os 30 antes deles (n = 30) */
   const h = BO.iso(new Date()), d30 = n => S.transactions.filter(t => t.account_id === r.id && t.date > BO.soma1(h, -30 - n) && t.date <= BO.soma1(h, -n) && isRendimento(t)).reduce((a, t) => a + t.amount, 0);
-  return { conta: r, saldo: accountBalance(r.id), meses: m, d30: d30(0), antes: d30(30) };
+  return { conta: r, saldo, meses: m, d30: d30(0), antes: d30(30) };
 }
 /* conta com gráfico: valor, uma linha de apoio e seis meses de barras, sempre do mesmo tamanho */
 const caixaConta = (a, apoio, barras, op, q, cls) => cx(esc(a.name), `<b class="vv ${accountBalance(a.id) < 0 ? 'neg' : ''}">${R(accountBalance(a.id))}</b><p class="apo">${apoio}</p>${UI.barras(barras, { alt: 170, larg: cls ? 430 : 250, ...op })}`, { cls, q, dir: `<button class="btn" data-f="editaConta" data-a="${a.id}">Editar</button>` });
@@ -204,7 +205,7 @@ function vContas() {
       const ms = [0, 1, 2, 3, 4, 5].map(n => U.addMonthsYM(cur, n)).map(m => ({ m, v: previsto(m, principal()) })), u = ms[1];
       return caixaConta(a, `<b>${rt(u.v / 100)}</b> previsto em ${ymLabel(u.m).name}`, ms.map(x => ({ l: CURTO(x.m), v: x.v / 100, on: x.m === cur, f: 'mesPrincipal', a: x.m, t: `Previsto em ${ymLabel(x.m).name}|${rt(x.v / 100)}` })), { fmt: v => UI.cel() || terco ? curto(v) : Math.round(v).toLocaleString('pt-BR') }, 'Previsto de cada mês, com os lançamentos já cadastrados. O mês atual parte do saldo da conta. Os seguintes contam só as entradas menos as saídas do próprio mês.', cls);
     }
-    if (r && r.conta.id === a.id) return caixaConta(a, `<b class="pos">+${rt(r.d30 / 100)}</b> em 30 dias ${r.antes ? UI.delta(r.d30 / 100, r.antes / 100, { f: rt, com: '' }) : ''}`, r.meses.map(m => ({ l: CURTO(m.ym), v: m.v / 100, on: m.ym === cur, t: `${cap(m.ym)}${m.ym === cur ? ', até hoje' : ''}|${rt(m.v / 100)}` })), { fmt: v => Math.round(v).toLocaleString('pt-BR') }, 'Rendimento lançado na conta nos últimos 30 dias, comparado com os 30 anteriores. As barras mostram cada mês, e o atual conta até hoje.', cls);
+    if (r && r.conta.id === a.id) return caixaConta(a, `<b class="pos">+${rt(r.d30 / 100)}</b> em 30 dias ${r.antes ? UI.delta(r.d30 / 100, r.antes / 100, { f: rt, com: '' }) : ''}`, r.meses.map(m => ({ l: CURTO(m.ym), v: m.v / 100, on: m.ym === cur, t: `${cap(m.ym)}${m.ym === cur ? ', até hoje' : ''}|${rt(m.v / 100)}` })), { fmt: curto }, 'As barras mostram o saldo da conta no fim de cada mês, e o atual é o de hoje. Em 30 dias: rendimento lançado, comparado com os 30 dias anteriores.', cls);
     return cx(esc(a.name), `<b class="vv ${accountBalance(a.id) < 0 ? 'neg' : ''}">${R(accountBalance(a.id))}</b>`, { cls, dir: `<button class="btn" data-f="editaConta" data-a="${a.id}">Editar</button>` });
   };
   /* resumo do mês atual, com todas as contas: transferência entre elas não conta */
