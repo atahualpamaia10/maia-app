@@ -116,6 +116,8 @@ const principal = () => new Set(S.accounts.slice(0, 1).map(a => a.id));
 const doMes = (ym, sel) => monthTxs(ym).filter(t => touches(t, sel)).sort(porData);
 const somaMes = (ym, sel) => monthTxs(ym).reduce((a, t) => a + signedSel(t, sel), 0);
 const fimDe = (ym, sel) => prevMonthClose(ym, sel) + somaMes(ym, sel);
+/* previsto de um mês: o atual parte do que tem na conta; os seguintes contam só o que entra e sai neles, sem a sobra dos outros (decisão do Maia) */
+const previsto = (ym, sel) => ym > U.currentYM() ? somaMes(ym, sel) : fimDe(ym, sel);
 const entradas = (l, sel) => l.reduce((a, t) => a + Math.max(0, signedSel(t, sel)), 0);
 const saidas = (l, sel) => l.reduce((a, t) => a + Math.max(0, -signedSel(t, sel)), 0);
 
@@ -143,7 +145,7 @@ function janMes(ym, sel = selectedAccounts()) {
     h: () => {
       const cur = ym === U.currentYM(), hoje = U.todayStr(), l = doMes(ym, sel), fut = cur ? l.filter(t => t.date > hoje) : l, abre = fimDe(ym, sel) - fut.reduce((a, t) => a + signedSel(t, sel), 0);
       const lista = cur ? l.filter(t => t.date > hoje || !t.cleared) : l, so = lista.filter(t => t.date <= hoje).length;
-      return kpis([[cur ? 'Saldo atual' : 'Saldo anterior', R(abre)], ['Entradas', R(entradas(fut, sel))], ['Saídas', R(saidas(fut, sel))], ['Saldo previsto', R(fimDe(ym, sel))]])
+      return kpis([...(ym > U.currentYM() ? [] : [[cur ? 'Saldo atual' : 'Saldo anterior', R(abre)]]), ['Entradas', R(entradas(fut, sel))], ['Saídas', R(saidas(fut, sel))], ['Previsto em ' + ymLabel(ym).name, R(previsto(ym, sel))]])
         + (lista.length ? ls(lista.map(t => txLi(t, sel, sel.size > 1))) : UI.vz(cur ? 'Mês totalmente consolidado.' : 'Nenhum lançamento neste mês.'))
         + (cur && so ? `<p class="nota">${so === 1 ? 'Uma linha é' : so + ' linhas são'} de hoje ou de antes e já ${so === 1 ? 'está' : 'estão'} no saldo, só falta consolidar.</p>` : '');
     },
@@ -151,11 +153,11 @@ function janMes(ym, sel = selectedAccounts()) {
   });
 }
 
-/* Início: na conta agora, fim deste mês e fim do mês que vem */
+/* Início: na conta agora, fim deste mês e o previsto só do mês que vem */
 function cards() {
   const sel = principal(), cur = U.currentYM(), prox = U.addMonthsYM(cur, 1);
   const dn = (n, v, ym) => [n, `<span class="${v < 0 ? 'neg' : ''}">${R(v)}</span>`, '', { f: 'mesDinheiro', a: ym }];
-  return kpis([dn('Saldo atual', accountBalance(S.accounts[0].id), cur), dn('Previsto em ' + ymLabel(cur).name, fimDe(cur, sel), cur), dn('Previsto em ' + ymLabel(prox).name, fimDe(prox, sel), prox)], 'gde w3');
+  return kpis([dn('Saldo atual', accountBalance(S.accounts[0].id), cur), dn('Previsto em ' + ymLabel(cur).name, fimDe(cur, sel), cur), dn('Previsto em ' + ymLabel(prox).name, previsto(prox, sel), prox)], 'gde w3');
 }
 
 /* ── rendimento da reserva ── */
@@ -208,8 +210,8 @@ function vContas() {
   const card = (a, i) => {
     const cls = terco ? '' : 'hf', r = rendimentos();
     if (!i) {
-      const ms = [0, 1, 2, 3, 4, 5].map(n => U.addMonthsYM(cur, n)).map(m => ({ m, v: fimDe(m, principal()) })), u = ms[5];
-      return caixaConta(a, `<b>${rt(u.v / 100)}</b> previsto em ${ymLabel(u.m).name}`, ms.map(x => ({ l: CURTO(x.m), v: x.v / 100, on: x.m === cur, f: 'mesPrincipal', a: x.m, t: `Fim de ${ymLabel(x.m).name}|${rt(x.v / 100)}` })), { fmt: v => UI.cel() || terco ? curto(v) : Math.round(v).toLocaleString('pt-BR') }, 'Saldo previsto no fim de cada mês, com os lançamentos já cadastrados.', cls);
+      const ms = [0, 1, 2, 3, 4, 5].map(n => U.addMonthsYM(cur, n)).map(m => ({ m, v: previsto(m, principal()) })), u = ms[1];
+      return caixaConta(a, `<b>${rt(u.v / 100)}</b> previsto em ${ymLabel(u.m).name}`, ms.map(x => ({ l: CURTO(x.m), v: x.v / 100, on: x.m === cur, f: 'mesPrincipal', a: x.m, t: `Previsto em ${ymLabel(x.m).name}|${rt(x.v / 100)}` })), { fmt: v => UI.cel() || terco ? curto(v) : Math.round(v).toLocaleString('pt-BR') }, 'Previsto de cada mês, com os lançamentos já cadastrados. O mês atual parte do saldo da conta. Os seguintes contam só as entradas menos as saídas do próprio mês.', cls);
     }
     if (r && r.conta.id === a.id) return caixaConta(a, `<b class="pos">+${rt(r.tot / 100)}</b> de rendimento desde ${ymLabel(r.meses[0].ym).name}`, r.meses.map(m => ({ l: CURTO(m.ym), v: m.v / 100, on: m.ym === cur, t: `${cap(m.ym)}${m.ym === cur ? ', até hoje' : ''}|${rt(m.v / 100)}` })), { fmt: v => Math.round(v).toLocaleString('pt-BR') }, 'Rendimento de cada mês na conta. O mês atual conta até hoje.', cls);
     return cx(esc(a.name), `<b class="vv ${accountBalance(a.id) < 0 ? 'neg' : ''}">${R(accountBalance(a.id))}</b>`, { cls, dir: `<button class="btn" data-f="editaConta" data-a="${a.id}">Editar</button>` });
