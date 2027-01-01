@@ -51,7 +51,7 @@ const Saude = (() => {
       const m = muda(k, 30); if (m.h) poe(n, c, ic ? App.icone(ic) : IC.onda, pag, `média de ${K[k].f(m.a)}`, m.h, m.bom);
     }
     const a = treinos(0, 30), b = treinos(30, 30); if (a || b) poe('Treino', 'cor', App.icone('treino'), 'treino', `${pl(a, 'treino', 'treinos')} no período`, UI.delta(a, b, { f: n0, com: '' }), a - b);
-    const V = Corpo.vo2(), v = V.at(-1), o = V.filter(x => x.data <= mais(hoje(), -30)).pop(); if (v && o) poe('VO2 máx.', 'cor', IC.ar, 'atividade', `última medição: ${n1(v.v.vo2)}`, UI.delta(v.v.vo2, o.v.vo2, { f: ponto, com: '' }), v.v.vo2 - o.v.vo2);
+    const V = Corpo.vo2(), v = V.at(-1), o = V.filter(x => x.data <= mais(hoje(), -30) && x.data > mais(hoje(), -60)).pop(); if (v && o && v !== o) poe('VO2 máx.', 'cor', IC.ar, 'atividade', `última medição: ${n1(v.v.vo2)}`, UI.delta(v.v.vo2, o.v.vo2, { f: ponto, com: '' }), v.v.vo2 - o.v.vo2);
     const t = ['Melhorando', 'Piorando', 'Estável'].map((n, i) => G[i].length ? `<li class="gh">${n}</li>` + G[i].join('') : '').filter(Boolean);
     return cx('Tendências em 30 dias', t.length ? `<div class="tv">${ls(t)}</div>` : vz('Ainda não há 60 dias de registro para comparar.'), { cls: 'hf', q: 'Últimos 30 dias contra os 30 anteriores. Passos contam até ontem.' });
   }
@@ -78,7 +78,7 @@ const Saude = (() => {
     return hl(u ? `${n0(u.v)} passos ${quando(u.d)}` : 'Sem passos registrados', u ? u.v >= M ? `Meta de ${n0(M)} batida.` : `Faltam ${n0(M - u.v)} para a meta de ${n0(M)}.` : '', `<div class="dr">${seg('saP', [['14', '14 dias'], ['30', '30'], ['90', '90']], n, 'Período')}</div>`) + Relogio.parado()
       + kpis([['Média por dia', m.a == null ? '-' : n0(m.a), '', { s: UI.mini(fe.map(x => x.v)), d: m.h, q: 'Conta só os dias fechados, até ontem.' }], ['Dias na meta', `${ok} de ${fe.length}`, fe.length ? Math.round(ok / fe.length * 100) + '% dos dias fechados' : ''], ['Sequência na meta', pl(sq, 'dia', 'dias'), `maior do período: ${pl(mr, 'dia', 'dias')}`], ['Melhor dia', mx ? n0(mx.v) : '-', mx ? quando(mx.d) : '']])
       + `<div class="gd" style="margin-top:14px">${cx('Passos por dia', UI.barras(l.map(x => ({ l: p ? dt(x.d) : String(+x.d.slice(8)), v: x.v, on: x.d === hoje(), cls: x.v < M ? 'ab' : '', t: `${dow(x.d)}, ${dt(x.d)}|${x.v == null ? 'sem relógio' : n0(x.v) + ' passos'}` })), { alt: 200, val: p ? 'on' : 'todos', meta: M, metaT: 'meta', dens: p ? Math.ceil(n / 6) : 1 }) + LEG, { cls: 'hf', q: 'Passos do relógio. A linha marca a meta do dia.' })}${calendario()}
-      ${cx('VO2 máx.', Corpo.grafVo2(), { cls: 'hf', q: 'Medições do Garmin nos últimos 12 meses.', sub: v ? `<b>${n1(v)}</b>${v >= 54 ? ', meta atingida' : `, faltam ${n1(54 - v)} para a meta`}` : '', dir: '<button class="btn" data-f="missao" data-a="vo2">Ver tudo</button>' })}
+      ${cx('VO2 máx.', Corpo.grafVo2(), { cls: 'hf', q: 'As 12 últimas medições do Garmin.', sub: v ? `<b>${n1(v)}</b>${v >= 54 ? ', meta atingida' : `, faltam ${n1(54 - v)} para a meta`}` : '', dir: '<button class="btn" data-f="missao" data-a="vo2">Ver tudo</button>' })}
       ${cx('Atividades do relógio', T.length ? ls(T.map(x => li(`<i class="ih">${IT[x.nome] || IC.halter}</i>`, UI.esc(x.nome), `${quando(x.dia)}, ${x.min} min${x.km ? ', ' + n1(x.km) + ' km' : ''}`, `<span class="dl">${n0(x.kcal)} kcal</span>`))) : vz('Nenhuma atividade gravada pelo relógio.'), { cls: 'hf' })}</div>`;
   }
 

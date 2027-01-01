@@ -155,7 +155,7 @@ function resumoMedidas(){
   const o=BO.ordena(meds),u=o[o.length-1];if(!u)return null;const sh=BO.shapeAtual(meds);
   return{l:[['cintura','Cintura'],['abdomen','Abdômen'],['ombro','Ombro'],['bracoCD','Braço contraído'],['coxaD','Coxa'],['pantD','Panturrilha']].map(([k,n])=>({n,dir:LBL[k][1],...val(k)})).filter(x=>x.v),shape:sh?n3(sh.valor):'',quando:rotM(u),prox:BO.proximas(meds,pesos,hojeISO()).medir};
 }
-const grafVo2=()=>{const l=serieVo2().filter(x=>x.data>=BO.soma1(hojeISO(),-365));return l.length?grafMed([['vo2','']],{src:l,un:'',alt:190,metas:[{v:54,t:'meta 54'}]}):UI.vz('Nenhum VO2 registrado nos últimos 12 meses.')};
+const grafVo2=()=>{const l=serieVo2().slice(-12);return l.length?grafMed([['vo2','']],{src:l,un:'',alt:190,metas:[{v:54,t:'meta 54'}]}):UI.vz('Nenhum VO2 registrado.')};
 
 /* ── Treino ── */
 /* o alto da página: VO2, treinos e séries em 30 dias contra os 30 anteriores, e o saldo das medidas */
