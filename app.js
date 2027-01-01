@@ -22,7 +22,7 @@ const App = (() => {
     sono: { g: 'corpo', n: 'Sono', c: 'son', m: 'rel', i: I('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>') },
     medidas: { g: 'corpo', n: 'Medidas', m: 'corpo', i: I('<circle cx="12" cy="5.5" r="2.5"/><path d="M5.5 10.5h13M12 10.5v4M12 14.5L9 20.5M12 14.5l3 6"/>') },
     rewards: { g: 'corpo', n: 'Rewards', m: 'corpo', i: I('<path d="M7.5 4.5h9v5a4.5 4.5 0 0 1-9 0zM7.5 6H4.5c0 3 1 4.5 3.3 4.8M16.5 6h3c0 3-1 4.5-3.3 4.8M12 14v3.5M8.5 20h7"/>') },
-    ajustes: { g: 'ajustes', n: 'Ajustes', i: I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>') },
+    ajustes: { g: 'ajustes', n: 'Ajustes', i: I('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>') },
   };
   const cor = p => PAGS[p].c || GRUPOS[PAGS[p].g][1];
   const IG = { dinheiro: PAGS.salario.i, futuro: PAGS.road.i, corpo: PAGS.medidas.i };
