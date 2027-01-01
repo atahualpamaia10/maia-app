@@ -1,0 +1,49 @@
+/* Os dois temas de céu: dia, entardecer e noite pela hora, com a lua na fase real. data-ceu: alto (Zênite) ou horizonte. data-fase: dia, tarde, noite. A Areia não passa por aqui. */
+:root[data-ceu]{
+  --bg:light-dark(#f5f9fe,#0a1122);--card:light-dark(#fff,#141d33);--soft:light-dark(#eef4fb,#1c2742);--line:light-dark(#dde6f1,#27334f);--ink:light-dark(#12243d,#eaf0fa);--mute:light-dark(#4e6079,#a3b0c8);--trk:light-dark(#e3ecf7,#27334f);--risco:light-dark(#bccde1,#43527a);
+  --btn:light-dark(#2767b8,#a5c6f7);--btnh:light-dark(#1f569d,#bfd7fa);--btnt:light-dark(#fff,#0d1a33);--dest:light-dark(#1a559f,#fff);--foco:light-dark(#4a8ad8,#8db6f2);
+  --mtx:light-dark(#274362,#e6edf9);--mmu:light-dark(#425a75,#9fb0cd);--mln:light-dark(rgba(40,90,150,.13),rgba(160,190,240,.12));--mhv:light-dark(rgba(255,255,255,.55),rgba(160,190,240,.09));--mon:light-dark(#fff,#2c3b61);
+  --m1:light-dark(#cfe3fa,#0a1126);--m2_:light-dark(#e4f0fd,#0e1833);--m3_:light-dark(#f6fafe,#1a2a55);--aba:light-dark(rgba(39,103,184,.1),rgba(160,190,240,.13));
+}
+/* entardecer: papel creme nas caixas, terracota no botão, texto marrom */
+:root[data-ceu][data-fase=tarde]{
+  --bg:#fbf2e6;--card:#fffcf7;--soft:#f8eee1;--line:#eddfcd;--ink:#35211a;--mute:#6a5146;--trk:#f2e4d3;--risco:#dcc3a8;
+  --btn:#b04f28;--btnh:#954120;--btnt:#fffaf3;--dest:#74290d;--foco:#cf7a45;--mtx:#4c3226;--mmu:#543b2f;--mln:rgba(120,66,36,.17);--mhv:rgba(255,250,242,.42);--mon:#fffaf3;--aba:rgba(176,79,40,.12);
+  --m1:#f0d2b6;--m2_:#f8dcbc;--m3_:#fcc795;
+}
+:root[data-ceu][data-fase=tarde] .qi{background:#8a6f5c}
+/* a Carteira fica igual: à tarde, as caixas dela continuam brancas */
+:root[data-ceu][data-fase=tarde] body:has(.mec) main{--card:#fff;--line:#dde6f1}
+:root[data-ceu] :is(.sg button[aria-pressed=true],.tseg button.is-active){background:light-dark(#fff,#34436a)}
+:root[data-ceu] #baixo{background:light-dark(rgba(255,255,255,.8),rgba(26,37,66,.82))}:root[data-ceu][data-fase=tarde] #baixo{background:rgba(255,250,243,.84)}
+:root[data-ceu] #baixo a.on{color:var(--dest);background:var(--aba)}
+:root[data-ceu] body.g-tin:has(.kp.gde){background:var(--bg)}
+
+/* camada do céu: atrás de tudo no Mac, dentro do topo no iPhone. As cores e as alturas vêm de ceu.js, pela hora */
+#ceu{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,var(--c1),var(--c2) 48%,var(--c3))}
+#ceu :is(.sol,.lua){position:absolute;display:block;left:var(--x);width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border-radius:50%}
+#ceu .sol{top:calc(var(--y) + var(--desce)*var(--ys));opacity:var(--osol);background:radial-gradient(circle at 46% 42%,var(--s1) 34%,color-mix(in srgb,var(--s1),var(--s2) 40%) 70%,var(--s2));box-shadow:0 0 calc(var(--d)*.1) rgb(var(--sh_)/.9),0 0 calc(var(--d)*.5) rgb(var(--sh_)/.6),0 0 calc(var(--d)*1.25) rgb(var(--sh_)/.5)}
+#ceu .lua{top:calc(var(--y) + var(--desce)*var(--yl));opacity:var(--olua);box-shadow:0 0 calc(var(--d)*.5) rgb(150 182 245/calc(.06 + .22*var(--k)))}#ceu .lua canvas{display:block;width:100%;height:100%;transform:rotate(var(--gira,160deg))}
+#ceu :is(.est,.nuv,.nut){position:absolute;inset:0;background:0 0/1500px auto no-repeat}#ceu .est{background-image:url(ceu-estrelas.webp);opacity:var(--oest)}#ceu .nuv{background-image:url(ceu-nuvens.webp);opacity:var(--onuv)}#ceu .nut{background-image:url(ceu-tarde.webp);opacity:var(--onut)}
+[data-ceu=horizonte] #ceu :is(.nuv,.nut){display:none}
+
+@media(min-width:900px){
+  :root[data-ceu] #lado,:root[data-ceu] #topo{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  :root[data-ceu] body:has(.mec) #ceu{width:220px}:root[data-ceu] body:has(.mec) #ceu :is(.sol,.lua){display:none}
+  /* 2. Horizonte: astro grande nascendo e se pondo no canto de baixo */
+  [data-ceu=horizonte] #ceu{--d:760px;--x:75%;--y:calc(100vh + 130px);--desce:210px}
+  [data-ceu=horizonte] #ceu .sol{background:linear-gradient(180deg,var(--s1),color-mix(in srgb,var(--s1),var(--s2)) 24%,var(--s2) 52%);box-shadow:0 0 40px rgb(var(--sh_)/.9),0 0 200px rgb(var(--sh_)/.65),0 0 520px rgb(var(--sh_)/.35)}
+  [data-ceu=horizonte] #ceu .lua{box-shadow:0 0 90px rgb(150 182 245/calc(.05 + .2*var(--k))),0 0 320px rgb(120 158 240/calc(.05 + .22*var(--k)))}
+  /* 3. No alto: nuvens, estrelas e o astro atrás da linha do título */
+  [data-ceu=alto] #ceu{--d:116px;--x:calc(50% + 190px);--y:70px;--desce:46px}
+}
+@media(max-width:899px){
+  :root[data-ceu] #topo{background:none;box-shadow:0 1px 0 var(--mln)}
+  #ceu{position:absolute;--d:42px;--x:calc(100% - 104px);--y:34px;--desce:34px}#ceu :is(.est,.nuv,.nut){background-size:620px auto}
+  #topo:has(.mes:not([hidden])) #ceu :is(.sol,.lua){display:none}
+  :root[data-ceu] #topo:has(~main .mec){background:var(--bg)}:root[data-ceu] #topo:has(~main .mec) #ceu{display:none}
+  [data-ceu=horizonte] #ceu{--d:196px;--x:calc(100% - 38px);--y:30px;--desce:40px}
+  [data-ceu=horizonte][data-fase=noite] #ceu .lua{opacity:calc(var(--olua)*.55)}
+  [data-ceu=horizonte][data-fase=noite] #topo:has(#sub a:nth-child(4)) #ceu .lua{opacity:calc(var(--olua)*.16)}
+  [data-ceu=alto] #topo:has(#sub a:nth-child(4)) #ceu{--desce:0px}
+}

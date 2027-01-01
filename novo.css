@@ -1,4 +1,4 @@
-/* Visual que veio do RevenueGUARD. Fundo em camadas, menu tingido, um tema escuro neutro pros três temas claros.
+/* Visual que veio do RevenueGUARD. Fundo em camadas, menu tingido, um tema escuro neutro. Os dois temas de céu ficam em ceu.css.
    --btn e --dest: a cor do tema, só em botão principal e menu. A cor do assunto (--c) continua sendo a dos dados. */
 :root{
   --bg:light-dark(#f7f8fc,#0b0b10);--card:light-dark(#fff,#1a1a21);--soft:light-dark(#f1f2f8,#24242d);--line:light-dark(#e3e5ec,#2d2d38);--ink:light-dark(#1a1b36,#ececf3);--mute:light-dark(#565972,#a9a9b7);--trk:light-dark(#eaebf5,#2d2d38);--risco:light-dark(#c5c7de,#4a4a57);
@@ -9,7 +9,6 @@
   --w1:light-dark(rgba(146,124,232,.26),rgba(157,155,242,.07));--w2:light-dark(rgba(118,146,240,.26),rgba(157,155,242,.04));
   --sh:0 1px 3px light-dark(rgba(20,20,50,.06),rgba(0,0,0,.3));--pop:0 14px 40px light-dark(rgba(20,18,50,.18),rgba(0,0,0,.55));--r:12px;
 }
-:root[data-look=lavanda]{--m1:light-dark(#eae7fb,#121217);--m2_:light-dark(#eae7fb,#121217);--m3_:light-dark(#eae7fb,#121217);--mtx:light-dark(#40396b,#ececf3);--mmu:light-dark(#655e90,#9c9cab);--mhv:light-dark(#ddd8f6,rgba(255,255,255,.05));--bg:light-dark(#f8f7fd,#0b0b10);--soft:light-dark(#f2f0fa,#24242d);--trk:light-dark(#ebe8f7,#2d2d38);--w1:light-dark(rgba(150,136,232,.24),rgba(157,155,242,.07));--w2:light-dark(rgba(150,136,232,.15),rgba(157,155,242,.04))}
 :root[data-look=areia]{--m1:light-dark(#fbf6ec,#121217);--m2_:light-dark(#f7ece0,#121217);--m3_:light-dark(#f3e2df,#121217);--mtx:light-dark(#4a423a,#ececf3);--mmu:light-dark(#6b6156,#9c9cab);--mln:light-dark(rgba(90,65,45,.13),rgba(255,255,255,.09));--mhv:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.05));--dest:light-dark(#33291f,#fff);
   --btn:light-dark(#7a4825,#a3a2f5);--btnh:light-dark(#653a1c,#bbbbfa);--btnt:light-dark(#fffaf3,#14162b);--foco:light-dark(#b07a4c,#9d9bf2);--ink:light-dark(#2a221b,#ececf3);--mute:light-dark(#64594e,#a9a9b7);--line:light-dark(#e6ded4,#2d2d38);--risco:light-dark(#d6c9ba,#4a4a57);--bg:light-dark(#faf7f4,#0b0b10);--soft:light-dark(#f5f1ec,#24242d);--trk:light-dark(#efe7dc,#2d2d38);--w1:light-dark(rgba(236,190,132,.34),rgba(157,155,242,.07));--w2:light-dark(rgba(230,160,138,.22),rgba(157,155,242,.04))}
 :focus-visible{outline-color:var(--foco)}

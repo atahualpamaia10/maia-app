@@ -109,19 +109,18 @@ const App = (() => {
   }
 
   /* ── Ajustes ── */
-  /* tema: a cor do menu e do botão principal; o escuro é um só pros três */
-  const LOOKS = [['aurora', 'Aurora', '#efe6fd,#e4e8fe 48%,#dceefc'], ['lavanda', 'Lavanda', '#eae7fb,#ddd8f6'], ['areia', 'Areia', '#fbf6ec,#f7ece0 52%,#f3e2df']], LK = 'lifeos.look', look = () => { try { return localStorage.getItem(LK) || 'aurora'; } catch (e) { return 'aurora'; } };
-  document.documentElement.dataset.look = look();
-  UI.faz('look', v => { try { localStorage.setItem(LK, v); } catch (e) {} document.documentElement.dataset.look = v; agora(); });
-  const TK = 'maia.tema', tema = () => { try { return localStorage.getItem(TK) || 'auto'; } catch (e) { return 'auto'; } };
+  /* cor do app: dois temas de céu, que seguem a hora, e a Areia. Quem aplica é o ceu.js */
+  const LOOKS = [['alto', 'Zênite', 'radial-gradient(circle at 50% 30%,#fffdf6 8px,transparent 9px),linear-gradient(100deg,#bcd9f8,#fbdcb4 54%,#1b2450)'], ['horizonte', 'Horizonte', 'radial-gradient(circle at 50% 128%,#fff3da 32px,transparent 33px),linear-gradient(100deg,#bcd9f8,#fbc893 54%,#1b2450)'], ['areia', 'Areia', 'linear-gradient(180deg,#fbf6ec,#f7ece0 52%,#f3e2df)']];
+  const { look, tema } = Ceu; Ceu.liga();
+  UI.faz('look', v => { Ceu.mudaLook(v); agora(); });
   const chave = () => { document.querySelector('.ver_').innerHTML = [['light', 'Claro'], ['dark', 'Escuro'], ['auto', 'Auto']].map(([v, n]) => `<button data-f="tema" data-a="${v}" aria-pressed="${v === tema()}">${n}</button>`).join(''); };
   chave();
   function ajustes() {
-    return `<div class="gd">${UI.cx('Cor do app', `<div class="tms">${LOOKS.map(([k, n, c]) => `<button data-f="look" data-a="${k}" aria-pressed="${k === look()}"><i style="background:linear-gradient(180deg,${c})"></i>${n}</button>`).join('')}</div>`, { q: 'Muda o menu e o botão principal. O tema escuro é o mesmo nas três cores.' })}${UI.cx('Tema', `<div class="tseg" style="margin:0 0 8px">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => `<button data-f="tema" data-a="${v}" class="${v === tema() ? 'is-active' : ''}" aria-pressed="${v === tema()}">${n}</button>`).join('')}</div><p class="nota">Automático: segue o tema do aparelho.</p>`)}
+    return `<div class="gd">${UI.cx('Cor do app', `<div class="tms">${LOOKS.map(([k, n, c]) => `<button data-f="look" data-a="${k}" aria-pressed="${k === look()}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>`, { q: 'Muda o fundo, o menu e o botão principal. Zênite e Horizonte seguem a hora do dia e a fase da lua.' })}${UI.cx('Tema', `<div class="tseg" style="margin:0 0 8px">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => `<button data-f="tema" data-a="${v}" class="${v === tema() ? 'is-active' : ''}" aria-pressed="${v === tema()}">${n}</button>`).join('')}</div><p class="nota">${Ceu.temCeu() ? 'Automático: dia das 6h às 17h, entardecer até 19h30, depois noite.' : 'Automático: segue o tema do aparelho.'}</p>`)}
       ${UI.cx('Login', UI.ls([UI.li('', esc(Login.email), '', '<button class="btn perigo" data-f="sair">Sair</button>')]))}
       ${Avisos.ajuste()}${Relogio.ajuste()}</div>`;
   }
-  UI.faz('tema', v => { if (v === 'auto') { localStorage.removeItem(TK); delete document.documentElement.dataset.theme; } else { localStorage.setItem(TK, v); document.documentElement.dataset.theme = v; } chave(); agora(); });
+  UI.faz('tema', v => { Ceu.mudaTema(v); chave(); agora(); });
   /* tabela no Mac, lista no iPhone: refaz quando a largura cruza a linha */
   mac.addEventListener('change', () => pinta());
   UI.faz('sair', async () => { await Login.sai(); location.reload(); });
