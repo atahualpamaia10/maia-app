@@ -83,8 +83,9 @@ const UI = (() => {
   }
   /* quadradinho com as iniciais, a cor sai do nome */
   const info = t => `<span class="qi" tabindex="0" role="note" aria-label="${esc(t)}" data-dica="${esc(t)}">?</span>`;
-  /* nota de 0 a 100 no quadrado: verde, amarelo ou vermelho */
-  const nota = (v, b = 80, m = 60) => `<span class="nota_ ${v >= b ? '' : v >= m ? 'm' : 'r'}">${v}</span>`;
+  /* nota de 0 a 100 no quadrado. A cor segue as faixas da Garmin: vermelho, amarelo, verde e verde forte */
+  const nivel = v => v >= 90 ? 3 : v >= 80 ? 2 : v >= 60 ? 1 : 0;
+  const nota = v => `<span class="nota_ nt${nivel(v)}">${v}</span>`;
   /* tabela do Mac: cols [[título, ícone, classe]], linhas [{c: células, f, a, cls}] */
   const tabela = (cols, lin) => `<div class="tx"><table><thead><tr>${cols.map(([t, i, c]) => `<th class="${c || ''}"><span>${i || ''}${t}</span></th>`).join('')}</tr></thead><tbody>${lin.map(r => `<tr class="${r.cls || ''}"${r.f ? ` data-f="${r.f}" data-a="${esc(r.a)}" tabindex="0"` : ''}>${r.c.map((x, k) => `<td class="${cols[k][2] || ''}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const vz = t => `<p class="vz">${t}</p>`;
@@ -178,5 +179,5 @@ const UI = (() => {
 
   /* tabela de duas colunas dentro da dica */
   const d2 = l => l.map(([n, v]) => `<span class="d2">${n}<b>${v}</b></span>`).join('');
-  return { rosca, delta, mini, info, nota, tabela, leg, TOM, d2, $, esc, I, IC, f2, rs, rt, mil, n0, n1, curto, hm, pl, cel, s, S, faz, refaz, hl, cx, seg, kpis, prog, anel, ck, lk, li, ls, hb, faixa, vz, barras, linha, abre, fecha, volta, atualiza, monta: () => J && monta(), digitando, aberta: () => jan.open };
+  return { rosca, delta, mini, info, nota, nivel, tabela, leg, TOM, d2, $, esc, I, IC, f2, rs, rt, mil, n0, n1, curto, hm, pl, cel, s, S, faz, refaz, hl, cx, seg, kpis, prog, anel, ck, lk, li, ls, hb, faixa, vz, barras, linha, abre, fecha, volta, atualiza, monta: () => J && monta(), digitando, aberta: () => jan.open };
 })();

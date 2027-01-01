@@ -1,4 +1,4 @@
-/* ── Corpo: Hoje, Treino, Medidas e Rewards (veio do The Journey; as contas ficam no logica.js) ── */
+/* ── Corpo: Dieta, Treino, Medidas e Rewards (veio do The Journey; as contas ficam no logica.js) ── */
 const Corpo=(()=>{
 const{$,esc,n0,n1,hl,cx,seg,kpis,li,ls,hb,lk,ck,prog,anel,IC}=UI;
 const n2=v=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -80,7 +80,7 @@ function chamada(){
   const seq=BO.sequencia(dias,plano,meta(),h,hist),txt=f.length?CAP(`${f.length>1?f.slice(0,-1).join(', ')+' e '+f[f.length-1]:f[0]} ${f.length>1||!/^1 |^treino/.test(f[0])?'pendentes':'pendente'}`):fech?'Dia fechado, treino feito':t.kcal>v.meta.kcal*1.1?`${n0(t.kcal-v.meta.kcal*1.1)} kcal acima do limite de hoje`:'Nenhuma pendência hoje';
   return hl(txt,`Sequência atual: ${UI.pl(seq,'dia fechado','dias fechados')}.`,`<div class="dr"><a class="chp" href="#rewards"><span style="width:20px;height:20px">${CUP(N.i)}</span>Nível ${N.nome} <b>${N.feitos} de ${N.total}</b></a></div>`);
 }
-/* treino, alongar, meditar e ler: a mesma lista no Início e na página Hoje. info: o texto de apoio de cada um */
+/* treino, alongar, meditar e ler: a mesma lista no Início e na página Dieta. info: o texto de apoio de cada um */
 const ATV=[['along','Alongar','alongamento'],['medit','Meditar','meditação'],['leit','Ler','leitura']];
 const icTreino=l=>({futebol:IC.chuteira,corrida:IC.corrida})[l[0]]||IC.halter;
 function atividades(dia,fT,fH,info,hora){
@@ -104,7 +104,7 @@ function calDieta(){
   return `<div class="mp cd_"><span></span>${['seg','ter','qua','qui','sex','sáb','dom'].map(x=>`<span class="d_">${x}</span>`).join('')}${c}</div><div class="lg" style="margin-top:10px"><span><i></i>Fechada <b>${fe}</b></span><span><i style="--k:30%"></i>Parcial <b>${pa}</b></span><span><i class="tq_"></i>Treino <b>${tq}</b></span></div>`;
 }
 
-/* ── Hoje ── */
+/* ── Dieta (o endereço continua #hoje, que os avisos usam) ── */
 function vHoje(){
   const h=hojeISO(),v=vig(sel),m=v.meta,pl=v.plano,dia=dias[sel]||{},t=BO.totalDia(dia,pl),fech=BO.fechado(dia,pl,m),tr=dia.treinos||[],ex=dia.extras||[],eh=sel===h;
   const up=pesos.slice().sort((a,b)=>a.data<b.data?1:-1)[0],kg=up?up.kg:perfil.peso,f=faltaTxt(dia,pl,m),n=BO.marcadas(dia,pl);

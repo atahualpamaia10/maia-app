@@ -17,7 +17,7 @@ const App = (() => {
     fixos: { g: 'dinheiro', n: 'Fixos', m: 'off', i: I('<path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8zM9.5 8.5h5M9.5 12.5h5"/>') },
     road: { g: 'futuro', n: 'Road to 1M', m: 'off', i: I('<path d="M4 18l5.5-6 3.5 3.5L20 8M15 7.5h5v5"/>') },
     fin: { g: 'futuro', n: 'Financiamento', m: 'off', i: I('<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5.5h4V20"/>') },
-    hoje: { g: 'corpo', n: 'Hoje', m: 'corpo', i: I('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.5 2.5 4.5-5"/>') },
+    hoje: { g: 'corpo', n: 'Dieta', m: 'corpo', i: I('<path d="M5 3.5v4a2.700 2.700 0 0 0 5.400 0v-4M7.700 3.500v17M17.500 20.500v-17c-2.300 1.200-3.500 3.800-3.500 7 0 2 1.200 3 3.500 3"/>') },
     treino: { g: 'corpo', n: 'Treino', m: 'corpo', i: I('<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>') },
     sono: { g: 'corpo', n: 'Sono', c: 'son', m: 'rel', i: I('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>') },
     medidas: { g: 'corpo', n: 'Medidas', m: 'corpo', i: I('<circle cx="12" cy="5.5" r="2.5"/><path d="M5.5 10.5h13M12 10.5v4M12 14.5L9 20.5M12 14.5l3 6"/>') },

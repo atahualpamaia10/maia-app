@@ -44,12 +44,6 @@ function weekday(dateStr) {
 const accById = id => S.accounts.find(a => a.id === id);
 
 /* ── contabilidade ── */
-// efeito numa conta específica
-function signedForAccount(t, accId) {
-  if (t.type === 'transfer') return t.account_id === accId ? -t.amount : t.account_to === accId ? t.amount : 0;
-  if (t.account_id !== accId) return 0;
-  return t.type === 'income' ? t.amount : -t.amount;
-}
 // efeito no conjunto de contas selecionadas (transferência interna se anula)
 function signedSel(t, sel) {
   if (t.type === 'transfer') {
@@ -80,16 +74,11 @@ function prevMonthClose(ym, sel) {
   return prevMonthClose(U.addMonthsYM(ym, -1), sel) + prevMonthResult(ym, sel);
 }
 function accountBalance(accId) {
-  const today = U.todayStr();
-  // conta principal: parte do mesmo fechamento do card "Livre" (sem o saldo inicial), até hoje.
-  // não depende do "trazer pro mês": o dinheiro dos meses de trás está na conta de qualquer jeito
-  if (accId === S.accounts[0].id) {
-    const sel = new Set([accId]), cur = U.currentYM();
-    return monthTxs(cur).filter(t => t.date <= today).reduce((a, t) => a + signedSel(t, sel), prevMonthClose(cur, sel));
-  }
-  let v = accById(accId).initial;
-  for (const t of S.transactions) if (t.date <= today) v += signedForAccount(t, accId);
-  return v;
+  // parte do mesmo fechamento do "Resultado do mês", até hoje, pra o saldo de cima bater com o de baixo.
+  // não depende do "trazer pro mês": o dinheiro dos meses de trás está na conta de qualquer jeito.
+  // o saldo inicial só não entra na conta principal
+  const today = U.todayStr(), sel = new Set([accId]), cur = U.currentYM(), ini = accId === S.accounts[0].id ? 0 : accById(accId).initial;
+  return monthTxs(cur).filter(t => t.date <= today).reduce((a, t) => a + signedSel(t, sel), ini + prevMonthClose(cur, sel));
 }
 // contas selecionadas (default: só a principal = primeira criada); descarta ids que sumiram
 function selectedAccounts() {
