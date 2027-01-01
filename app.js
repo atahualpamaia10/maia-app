@@ -155,8 +155,8 @@ const App = (() => {
     });
   }
   async function liga() {
-    /* ao abrir, sempre o Início; vindo de um aviso, a página dele */
-    const aba = new URLSearchParams(location.search).get('aba');
+    /* ao abrir, sempre o Início; vindo de um aviso, a página dele; ao atualizar, a página em que ele está */
+    const aba = new URLSearchParams(location.search).get('aba') || (performance.getEntriesByType('navigation')[0]?.type === 'reload' ? location.hash.slice(1) : '');
     history.replaceState(null, '', location.pathname + (PAGS[aba] ? '#' + aba : ''));
     addEventListener('hashchange', vai); vai();
     if (!await Login.sessao()) await pedeLogin();
