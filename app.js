@@ -35,7 +35,7 @@ const App = (() => {
   /* ── menu: lateral no Mac, cápsula embaixo no iPhone ── */
   const selo = p => `<em data-selo="${p}">${selos[p] || ''}</em>`;
   const link = p => `<a href="#${p}" data-p="${p}" class="g-${cor(p)}">${PAGS[p].i}<span>${PAGS[p].n}</span>${p === 'rewards' ? selo(p) : ''}</a>`;
-  $('lado').innerHTML = `<a class="marca" href="#inicio" aria-label="Início">${AM}</a>${link('inicio')}`
+  $('lado').innerHTML = `<a class="marca" href="#inicio" aria-label="lifeOS, Início">${AM}<span>lifeOS</span></a>${link('inicio')}`
     + ['dinheiro', 'futuro', 'corpo'].map(g => `<h2>${GRUPOS[g][0]}</h2>${doGrupo(g).map(link).join('')}`).join('') + `<div class="pe">${link('ajustes')}<div class="ver_" role="group" aria-label="Claro ou escuro"></div></div>`;
   $('baixo').innerHTML = Object.entries(GRUPOS).map(([g, [n, c]]) =>
     `<a href="#${ultima[g] || g}" data-g="${g}" class="g-${c}">${IG[g] || PAGS[g].i}<span>${n}</span>${g === 'corpo' ? selo('rewards') : ''}</a>`).join('');
