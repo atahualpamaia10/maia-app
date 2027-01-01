@@ -18,6 +18,7 @@ body.g-tin:has(.kp.gde){background:radial-gradient(640px 300px at 26% 0,var(--w1
 /* botões: branco, linha quase invisível e sombra mínima; cor cheia só na ação principal */
 .btn{background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);font-weight:500}.btn:hover{background:var(--soft)}
 .btn.cheio,#novo{background:var(--btn);color:var(--btnt);border:1px solid color-mix(in srgb,var(--btn) 82%,#000);box-shadow:0 1px 2px light-dark(rgba(30,25,110,.25),rgba(0,0,0,.3)),inset 0 1px 0 rgba(255,255,255,.18);font-weight:600}.btn.cheio:hover,#novo:hover{background:var(--btnh)}
+#novo{border-radius:50%;padding:0}#novo span{display:none}
 .btn.liso{background:none;border-color:transparent;box-shadow:none}.btn.perigo{color:var(--menos)}.btn.liso:hover{background:var(--soft)}
 .mes,.chp{box-shadow:var(--sh)}.chp:hover{background:var(--soft)}.x{background:none}.x:hover{background:var(--soft)}
 .sg,.tseg{padding:3px;border:1px solid var(--line);border-radius:10px}.sg button,.tseg button{font-weight:500}.sg button:hover,.tseg button:hover{color:var(--ink)}
@@ -85,7 +86,7 @@ body.g-tin:has(.kp.gde){background:radial-gradient(640px 300px at 26% 0,var(--w1
 @media(min-width:900px){
   body.g-tin{background-position:220px 0}
   #lado{width:220px;padding:0 12px 10px;background:linear-gradient(180deg,var(--m1),var(--m2_) 48%,var(--m3_));border-right-color:var(--mln);gap:2px}#topo,main{margin-left:220px}
-  #lado .marca{display:flex;align-items:center;gap:10px;width:auto;height:30px;margin:14px 6px 12px;font:700 17px/30px var(--sis);letter-spacing:-.02em;color:var(--mtx)}#lado .marca svg{width:30px;height:30px;flex:none}#novo{border-radius:10px;height:34px}#menu{left:12px}#menu button:hover{background:var(--soft)}
+  #lado .marca{display:flex;align-items:center;gap:10px;width:auto;height:30px;margin:14px 6px 12px;font:700 17px/30px var(--sis);letter-spacing:-.02em;color:var(--mtx)}#lado .marca svg{width:30px;height:30px;flex:none}#novo{position:absolute;top:12px;right:12px;width:34px;min-width:34px;height:34px;margin:0}#novo svg{width:17px;height:17px}#menu{left:12px;top:54px}#menu button:hover{background:var(--soft)}
   #lado h2{margin:12px 10px 3px;font-size:12px;color:var(--mmu)}#lado a[data-p]{min-height:32px;padding:0 10px;gap:11px;border-radius:9px;font-size:13.5px;color:var(--mtx)}#lado a[data-p] svg{width:17px;height:17px;stroke-width:1.9;color:var(--mmu)}#lado a[data-p]:hover{background:var(--mhv)}#lado a[data-p].on{background:none;color:var(--dest);font-weight:600}#lado a.on svg{color:var(--dest)}
   #lado .pe{margin:auto -12px 0;padding:8px 12px 0;border-top:1px solid var(--mln)}.ver_{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:6px;padding:3px;border:1px solid var(--mln);border-radius:10px;background:var(--mhv)}.ver_ button{height:24px;border-radius:7px;font:500 12.5px var(--sis);text-align:center;color:var(--mmu)}.ver_ button[aria-pressed=true]{background:var(--mon);color:var(--dest);font-weight:600;box-shadow:0 1px 2px rgba(20,20,50,.12)}
   .mes{border-radius:10px}.btn,.chp{border-radius:10px}.rb{border-radius:8px}.hl h2{font-size:24px;line-height:30px}.hl p{font-size:13.5px}
