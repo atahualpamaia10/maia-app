@@ -22,6 +22,12 @@ const MeusDias = (() => {
   const HAB = [['Treino', x => x.treinos.map(t => ({ futebol: 'chuteira', corrida: 'corrida' })[t] || 'halter')], ['Alongamento', x => x.along ? ['along'] : []], ['Meditação', x => x.medit ? ['medit'] : []], ['Leitura', x => x.leit ? ['livro'] : []]];
 
   const X = i => i / (l.length - 1) * 100;
+  /* dia completo: dieta fechada e as quatro atividades. Dias seguidos viram um bloco verde só */
+  const completo = x => x.fechou && HAB.every(h => h[1](x).length);
+  function blocos() {
+    const g = []; l.forEach((x, i) => { if (!completo(x)) return; const u = g[g.length - 1]; u && u[1] === i - 1 ? u[1] = i : g.push([i, i]); });
+    return `<div class="dc" style="--n:${l.length - 1}">${g.map(([a, b]) => `<i style="--a:${p(X(a))}%;--b:${p(X(b))}%"></i>`).join('')}</div>`;
+  }
   function escala(r) {
     const v = l.map(x => x[r.k]).filter(x => x != null).concat(r.k === 'kcal' ? l.flatMap(x => [x.fx[0] * .75, x.fx[1] * 1.05]) : []), a = Math.min(r.lo ?? Infinity, ...v), b = Math.max(r.hi ?? -Infinity, ...v);
     return y => 100 - (y - a) / (b - a) * 100;
@@ -63,9 +69,9 @@ const MeusDias = (() => {
   function card() {
     const n = +UI.s('mdN', 30); l = junta(n); if (sel != null && sel >= n) sel = null;
     return cx('Rotina diária', `<div class="tu${n > 20 ? ' m30' : ''}">${R.map((r, j) => { const Y = escala(r); return `<div class="ra g-${r.c}"><button data-f="ir" data-a="${r.pag}" data-md="r${j}">${rotulo(r)}</button><div class="pt_">${r.ref ? `<u style="top:${p(Y(r.ref))}%"><em${acima(r) ? ' class="bx"' : ''}>${r.rt}</em></u>` : ''}${tracos(r, Y)}<div data-md="p${j}">${pontos(r, Y)}</div></div></div>`; }).join('')}
-      ${HAB.map((h, k) => `<div class="ra tre"><div data-md="h${k}">${nomeHab(h, k)}</div><div class="pt_">${l.map((x, i) => { const f = h[1](x); return f.length ? `<span class="ha${sel === i ? ' s' : ''}" data-i="${i}" style="left:${p(X(i))}%">${[...new Set(f)].map(q => IC[q]).join('')}</span>` : ''; }).join('')}</div></div>`).join('')}
+      <div class="hbs">${blocos()}${HAB.map((h, k) => `<div class="ra tre"><div data-md="h${k}">${nomeHab(h, k)}</div><div class="pt_">${l.map((x, i) => { const f = h[1](x); return f.length ? `<span class="ha${completo(x) ? ' ok' : ''}${sel === i ? ' s' : ''}" data-i="${i}" style="left:${p(X(i))}%">${[...new Set(f)].map(q => IC[q]).join('')}</span>` : ''; }).join('')}</div></div>`).join('')}</div>
       <div class="dd"><span></span><div data-md="x">${eixo()}</div></div><div class="cv"><span${sel == null ? ' hidden' : ''} style="left:${cur()}"></span></div></div>${rodape()}`,
-      { cls: 'w2 md', g: 'cor', ic: IC.pulso, q: 'Sono, passos e dieta em linha, atividades em ícones, nos mesmos dias.', sub: `<span data-md="s">${sub()}</span>`, dir: seg('mdN', [[7, '7 dias'], [14, '14'], [30, '30']], n, 'Quantos dias') });
+      { cls: 'w2 md', g: 'cor', ic: IC.pulso, q: 'Sono, passos e dieta em linha, atividades em ícones, nos mesmos dias. Em verde, os dias com a dieta fechada e as quatro atividades.', sub: `<span data-md="s">${sub()}</span>`, dir: seg('mdN', [[7, '7 dias'], [14, '14'], [30, '30']], n, 'Quantos dias') });
   }
   const cur = () => `calc(12px + (100% - 24px) * ${(sel ?? 0) / (l.length - 1)})`;
 

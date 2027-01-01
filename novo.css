@@ -150,5 +150,5 @@ body:has(.mec){--mb:light-dark(#0e3b2c,#0e3b2c);--mb2:light-dark(#175c43,#7fc2a0
 .bs>*>small{font-size:11px}
 @media(min-width:900px) and (max-width:1099px){.tfn .sg button{padding:0 8px}.tfn{gap:8px}}
 /* Rotina diária: bloco verde nos dias completos, atrás dos ícones */
-.hbs{position:relative;flex:none}.hbs .pt_{z-index:1}.dc{position:absolute;inset:0 12px 0 calc(var(--L) + 12px);pointer-events:none;--m:min(28px,calc(100%/var(--n) + 1.4px))}
+.hbs{position:relative;flex:none}.hbs .pt_{z-index:1}.dc{position:absolute;inset:0 12px 0 calc(var(--L) + 12px);pointer-events:none;--m:min(24px,calc(100%/var(--n) + 1.4px))}
 .dc i{position:absolute;top:3px;bottom:3px;left:calc(var(--a) - var(--m)/2);width:calc(var(--b) - var(--a) + var(--m));border-radius:10px;border:1px solid color-mix(in srgb,var(--din) 45%,var(--card));background:color-mix(in srgb,var(--din) 12%,var(--card))}.ha.ok{color:var(--din)}
