@@ -14,10 +14,14 @@ const $=id=>document.getElementById(id);
 const prox=new Date(new Date().getFullYear(),new Date().getMonth()+1,1),PY=prox.getFullYear(),PM=prox.getMonth();
 const poeMes=k=>{ano=Math.floor(k/12);sel=k%12;UI.guardaMes('fatura',k)};
 let ano=Math.floor(UI.lembraMes('fatura',PY*12+PM)/12),sel=UI.lembraMes('fatura',PY*12+PM)%12,db=null,ok=false,del=null;
-let simV=10000,itens=[],fixos=[],cfg={},road=null,fin={},extraV=0,salvaX=null,linhas=[1000,5000,10000];
+let simV=10000,itens=[],fixos=[],cfg={},road=null,fin={},extraV=0,salvaX=null,linhas=[1000,5000,10000],reais={};
 
+/* O cadastro vale da fatura de janeiro de 2027 em diante. Antes disso conta só o total de cada fatura fechada pelo banco
+   (coleção faturas, id "AAAA-MM" do vencimento: {valor, venc, fonte}); mês sem fatura guardada fica vazio */
+const CAD0=2027*12;
 function doMes(y,m){
   const k=y*12+m,out=[];
+  if(k<CAD0){const f=reais[key(y,m)];return f?[{it:{tipo:'total'},v:+f.valor||0,k:''}]:out}
   for(const it of itens){
     const v=+it.valor||0;
     if(it.tipo==='mensal')out.push({it,v,k:pad(it.dia||0)});
@@ -133,18 +137,25 @@ function janCad(){
 const NUM=v=>UI.cel()?curto(v):Math.round(v).toLocaleString('pt-BR');
 
 /* ── Cartões ── */
+/* fatura de antes do cadastro: só o total do banco, comparado com o ano */
+function cardVelho(k,com){
+  const f=reais[key(Math.floor(k/12),k%12)],L=(n,v,sub)=>li('',n,sub||'',v);
+  if(!f)return cx('Detalhes da fatura',UI.vz(ok?'Nenhuma fatura registrada neste mês.':'Carregando…'),{cls:'hf'});
+  const o=[...com].sort((a,b)=>b.v-a.v),mx=o[0],mn=o[o.length-1],med=com.reduce((a,r)=>a+r.v,0)/com.length,d=f.venc?f.venc.split('-').reverse().join('/'):'';
+  return cx('Detalhes da fatura',ls([L('Valor',rs(f.valor)),L(d?'Vencimento':'Origem',d||'pagamento na Carteira'),L('Posição no ano',`${o.findIndex(r=>r.m===k%12)+1}ª maior de ${com.length}`),L('Média do ano',rs(med)),L('Maior fatura',rs(mx.v),MESL[mx.m]),L('Menor fatura',rs(mn.v),MESL[mn.m])]),{cls:'hf',q:'Valor fechado pelo banco. Os itens de cada fatura só existem a partir de janeiro de 2027.'});
+}
 function vCartoes(){
-  const k=K(),tp=UI.s('cT','tudo'),passa=x=>tp==='tudo'||x.it.tipo===tp,l=doMes(ano,sel),tot=soma(l),antes=totDe(k-1),dd=tot-antes;
-  const ms=MES.map((_,m)=>{const x=doMes(ano,m);return{m,v:soma(x.filter(passa)),t:soma(x),p:tp==='tudo'?Object.keys(TIP).map((t,i)=>({n:TIP[t],v:soma(x.filter(y=>y.it.tipo===t)),k:UI.TOM[i]})):null}}),anoT=ms.reduce((a,r)=>a+r.v,0);
+  const k=K(),velho=k<CAD0,tp=ano*12<CAD0?'tudo':UI.s('cT','tudo'),passa=x=>tp==='tudo'||x.it.tipo===tp,l=doMes(ano,sel),tot=soma(l),antes=totDe(k-1),dd=tot-antes;
+  const ms=MES.map((_,m)=>{const x=doMes(ano,m);return{m,v:soma(x.filter(passa)),t:soma(x),p:tp==='tudo'&&ano*12>=CAD0?Object.keys(TIP).map((t,i)=>({n:TIP[t],v:soma(x.filter(y=>y.it.tipo===t)),k:UI.TOM[i]})):null}}),anoT=ms.reduce((a,r)=>a+r.v,0),com=ms.filter(r=>r.v),nM=com.length||1;
   const vis=l.filter(passa).sort((a,b)=>b.v-a.v),n=UI.s('cV','')==='1'?99:9;
   const SUB={mensal:x=>'todo dia '+(+x.it.dia),anual:()=>'uma vez por ano',parcela:x=>'parcela '+x.k.replace('/',' de '),avulso:()=>'só neste mês'};
   /* parcelas em andamento, da que acaba antes pra que acaba depois */
   const agora=PY*12+PM,par=itens.filter(i=>i.tipo==='parcela'&&ym(i.fim)>=agora).sort((a,b)=>ym(a.fim)-ym(b.fim)).map(i=>{const q=ym(i.fim)-ym(i.inicio)+1,f=Math.max(0,Math.min(q,agora-ym(i.inicio)));return{i,q,f}});
-  return hl(`Fatura de ${MESL[sel]}${anoSe(k)}: ${rs(tot)}`,Math.abs(dd)<.005?`Igual à de ${MESL[(k-1)%12]}.`:`${UI.delta(tot,antes,{menos:1,com:'que '+MESL[(k-1)%12]})}(${rt(Math.abs(dd))})`,`<div class="dr"><button class="btn" data-f="cadastro">Cadastro</button><button class="btn" data-f="compra">Nova compra</button></div>`)+aviso()+`<div class="gd">
-  ${cx('Fatura mensal em '+ano,UI.barras(ms.map(r=>({l:MES[r.m],v:r.v,p:r.p,on:r.m===sel,f:'fatMes',a:r.m,t:`${CAP(MESL[r.m])}|${rt(r.v)}${(r.p||[]).filter(q=>q.v).map(q=>`|${q.n}~${rt(q.v)}`).join('')}`})),{alt:190,fmt:NUM})+(tp==='tudo'?UI.leg(Object.keys(TIP).map((t,i)=>[TIP[t],UI.TOM[i]])):''),{cls:'hf',q:'Total da fatura de cada mês. Clique em um mês para abrir.',sub:`<b>${rt(anoT)}</b> no ano, <b>${rt(anoT/12)}</b> por mês`})}
-  ${cx('Fatura por tipo de gasto',l.length?UI.rosca(Object.keys(TIP).map((t,i)=>({n:TIP[t],v:soma(l.filter(x=>x.it.tipo===t)),t:`${UI.pl(l.filter(x=>x.it.tipo===t).length,'item','itens')}, ${rt(soma(l.filter(x=>x.it.tipo===t)))}`,k:UI.TOM[i]})),mil(tot),'na fatura'):UI.vz(ok?'Nenhum item neste mês.':'Carregando…'),{cls:'hf'})}
+  return hl(`Fatura de ${MESL[sel]}${anoSe(k)}: ${velho&&!l.length?'sem registro':rs(tot)}`,!antes||!l.length?'':Math.abs(dd)<.005?`Igual à de ${MESL[(k-1)%12]}.`:`${UI.delta(tot,antes,{menos:1,com:'que '+MESL[(k-1)%12]})}(${rt(Math.abs(dd))})`,`<div class="dr"><button class="btn" data-f="cadastro">Cadastro</button><button class="btn" data-f="compra">Nova compra</button></div>`)+aviso()+`<div class="gd">
+  ${cx('Fatura mensal em '+ano,UI.barras(ms.map(r=>({l:MES[r.m],v:r.v,p:r.p,on:r.m===sel,f:'fatMes',a:r.m,t:`${CAP(MESL[r.m])}|${rt(r.v)}${(r.p||[]).filter(q=>q.v).map(q=>`|${q.n}~${rt(q.v)}`).join('')}`})),{alt:190,fmt:NUM})+(tp==='tudo'&&ano*12>=CAD0?UI.leg(Object.keys(TIP).map((t,i)=>[TIP[t],UI.TOM[i]])):''),{cls:'hf',q:ano*12<CAD0?'Total de cada fatura fechada pelo banco, no mês do vencimento. Clique em um mês para abrir.':'Total da fatura de cada mês. Clique em um mês para abrir.',sub:`<b>${rt(anoT)}</b> no ano, <b>${rt(anoT/nM)}</b> por mês`})}
+  ${velho?cardVelho(k,com)+'</div>':`  ${cx('Fatura por tipo de gasto',l.length?UI.rosca(Object.keys(TIP).map((t,i)=>({n:TIP[t],v:soma(l.filter(x=>x.it.tipo===t)),t:`${UI.pl(l.filter(x=>x.it.tipo===t).length,'item','itens')}, ${rt(soma(l.filter(x=>x.it.tipo===t)))}`,k:UI.TOM[i]})),mil(tot),'na fatura'):UI.vz(ok?'Nenhum item neste mês.':'Carregando…'),{cls:'hf'})}
   ${cx('Itens da fatura',`<div class="fl">${seg('cT',[['tudo','Tudo'],...Object.entries(TIP)],tp,'Tipo de gasto')}</div>`+(vis.length?!UI.cel()?UI.tabela([['Nome',IC.nome,'nm'],['Tipo',IC.tipo],['Quando',IC.semana,'mu'],['Valor',IC.valor,'d']],vis.slice(0,n).map(x=>({f:'item',a:x.it.id,c:[`<div><b>${esc(x.it.nome)}</b></div>`,`<span class="tg">${{mensal:'Mensal',anual:'Anual',parcela:'Parcela',avulso:'Avulso'}[x.it.tipo]}</span>`,SUB[x.it.tipo](x),rs(x.v)]}))):ls(vis.slice(0,n).map(x=>li('',esc(x.it.nome),SUB[x.it.tipo](x),rs(x.v),{f:'item',a:x.it.id}))):UI.vz(ok?'Nenhum item neste mês.':'Carregando…'))+(vis.length>9?`<p class="ft">${`<button class="lk" data-s="cV:${n===9?1:''}">${n===9?'Ver os '+vis.length:'Ver menos'}</button>`}</p>`:''),{cls:'w2',dir:`<span class="tg">${UI.pl(vis.length,'item','itens')}</span>`})}
-  ${cx('Parcelas em aberto',par.length?hb(par.map(({i,q,f})=>({n:esc(i.nome),sub:`${f} de ${q} pagas`,v:'até '+ymTxt(ym(i.fim)),p:f/q,f:'item',a:i.id})))+`<p class="ft" style="margin-top:14px"><span>Redução na fatura após a quitação: <b>${rt(par.reduce((a,x)=>a+(+x.i.valor||0),0))}</b> por mês</span></p>`:UI.vz('Nenhuma parcela em aberto.'),{cls:'st',q:'Compras parceladas, em ordem de término.'})}</div>`;
+  ${cx('Parcelas em aberto',par.length?hb(par.map(({i,q,f})=>({n:esc(i.nome),sub:`${f} de ${q} pagas`,v:'até '+ymTxt(ym(i.fim)),p:f/q,f:'item',a:i.id})))+`<p class="ft" style="margin-top:14px"><span>Redução na fatura após a quitação: <b>${rt(par.reduce((a,x)=>a+(+x.i.valor||0),0))}</b> por mês</span></p>`:UI.vz('Nenhuma parcela em aberto.'),{cls:'st',q:'Compras parceladas, em ordem de término.'})}</div>`}`;
 }
 
 /* ── Salário ── */
@@ -342,6 +353,7 @@ function liga(){
   const fail=e=>erro('Os dados pararam de atualizar ('+(e.code||'erro')+'). Recarregue a página.');
   const foco=q=>document.activeElement&&document.activeElement.matches(q);
   db.collection('itens').onSnapshot(s=>{itens=s.docs.map(d=>Object.assign({id:d.id},d.data()));ok=true;App.pinta()},fail);
+  db.collection('faturas').onSnapshot(s=>{reais=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));App.pinta()},fail);
   db.collection('fixos').onSnapshot(s=>{fixos=s.docs.map(d=>Object.assign({id:d.id},d.data()));App.pinta()},fail);
   db.doc('config/salario').onSnapshot(s=>{cfg=s.exists?s.data():{};App.pinta()},fail);
   db.doc('config/amortiza').onSnapshot(s=>{if(salvaX||foco('#extraIn,.lin,#simIn'))return;const o=s.exists?s.data():{};extraV=+o.extra||0;if(typeof o.unica==='number')simV=o.unica;if(Array.isArray(o.linhas)&&o.linhas.length===3)linhas=o.linhas.map(v=>+v||0);App.pinta()},fail);
