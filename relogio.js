@@ -2,16 +2,18 @@
 const Relogio = (() => {
   const { cx, hl, seg, kpis, barras, hm, n0, n1, IC } = UI;
   const DS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-  let L = null, noite = null;                      // L: dias em ordem; noite: a escolhida na página Sono
+  let L = null, P5 = null, noite = null;                      // L: dias em ordem; P5: passos por dia, pros troféus; noite: a escolhida na página Sono
   const hoje = () => BO.iso(new Date()), dt = d => d.slice(8) + '/' + d.slice(5, 7), dow = d => DS[new Date(d + 'T12:00').getDay()];
   const med = l => { const v = l.filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const quando = d => { const n = BO.entre(d, hoje()); return n === 0 ? 'esta noite' : n === 1 ? 'noite de ontem' : `${dow(d)}, ${dt(d)}`; };
   const noites = () => L.filter(x => x.dados.sono);
 
   async function recarrega() {
-    const { data, error } = await SB.from('garmin_dias').select('dia,dados,updated_at').gte('dia', BO.soma1(hoje(), -120)).order('dia');
+    const [{ data, error }, ps] = await Promise.all([SB.from('garmin_dias').select('dia,dados,updated_at').gte('dia', BO.soma1(hoje(), -120)).order('dia'),
+      SB.from('garmin_dias').select('dia,passos:dados->dia->passos').gte('dia', BO.PASSOS_DESDE).order('dia')]);
+    if (!ps.error) P5 = Object.fromEntries(ps.data.map(x => [x.dia, x.passos]));
     if (error) { L = L || []; App.erro('Não carregou os dados da Garmin. Recarregue a página.'); } else L = data;
-    App.pinta();
+    Corpo.muda();
   }
   const ultimaVez = () => L && L.length ? L.reduce((a, x) => x.updated_at > a ? x.updated_at : a, '') : '';
   /* aviso se o robô parar: mais de 36 horas sem gravar */
@@ -29,7 +31,7 @@ const Relogio = (() => {
     hrv: { n: 'HRV', v: x => x.hrv?.noite, f: v => n0(v) + ' ms', leg: 'variação da frequência cardíaca à noite; a faixa marca o intervalo normal', fx: l => { const u = [...l].reverse().find(x => x.x.hrv?.baixo); return u ? [u.x.hrv.baixo, u.x.hrv.alto] : null; }, min: 20 },
   };
   const MD = {
-    passos: { n: 'Passos', v: x => corpoDia(x)?.passos, f: v => n0(v) + ' passos', ref: 10000, rt: 'meta', leg: 'passos por dia; a linha marca a meta de 10 mil' },
+    passos: { n: 'Passos', v: x => corpoDia(x)?.passos, f: v => n0(v) + ' passos', ref: BO.META_PASSOS, rt: 'meta', leg: 'passos por dia; a linha marca a meta de 5 mil' },
     bb: { n: 'Body Battery', v: x => corpoDia(x)?.bbMax, f: v => n0(v), max: 100, leg: 'maior nível de energia do dia, de 0 a 100' },
     rep: { n: 'Repouso', v: x => corpoDia(x)?.fcRepouso, f: v => n0(v) + ' bpm', min: 35, leg: 'batimento em repouso do dia; menor é melhor' },
     est: { n: 'Estresse', v: x => corpoDia(x)?.estresse, f: v => n0(v), max: 60, leg: 'estresse médio do dia, de 0 a 100; menor é melhor' },
@@ -67,5 +69,5 @@ const Relogio = (() => {
   const TP = { strength_training: 'Musculação', running: 'Corrida', treadmill_running: 'Esteira', walking: 'Caminhada', soccer: 'Futebol', cycling: 'Bicicleta', indoor_cycling: 'Bicicleta', hiit: 'HIIT', yoga: 'Alongamento', other: 'Outro' };
   const treinos = () => (L || []).flatMap(x => (x.dados.treinos || []).map(t => ({ ...t, dia: x.dia, nome: TP[t.tipo] || (/soccer/.test(t.tipo) ? 'Futebol' : String(t.tipo).replace(/_/g, ' ')) }))).sort((a, b) => a.dia + a.hora < b.dia + b.hora ? 1 : -1);
 
-  return { liga: () => recarrega().catch(() => {}), recarrega, pronto: () => !!L, pagina, faixa, treinos, parado, ajuste, mostra: () => { noite = null; } };
+  return { liga: () => recarrega().catch(() => {}), recarrega, pronto: () => !!L, passos: () => P5, pagina, faixa, treinos, parado, ajuste, mostra: () => { noite = null; } };
 })();

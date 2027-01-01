@@ -12,7 +12,7 @@ const lista = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e '
 const min = s => s.charAt(0).toLowerCase() + s.slice(1);
 
 export function estado(BO, rows) {
-  const s = { dias: {}, treino: {}, exs: {}, meds: [], pesos: [], vo2: [], subs: [], perfil: {}, plano: { refeicoes: [] }, cfgTreino: {},
+  const s = { dias: {}, treino: {}, exs: {}, meds: [], pesos: [], vo2: [], passos: {}, subs: [], perfil: {}, plano: { refeicoes: [] }, cfgTreino: {},
     rewards: { anim: [], vistos: [] }, avisos: {} };
   rows.forEach(({ colecao: c, id, data }) => {
     if (c === 'dias') s.dias[id] = data;
@@ -22,6 +22,7 @@ export function estado(BO, rows) {
     else if (c === 'pesos') s.pesos.push(Object.assign({ id }, data));
     else if (c === 'push') { if (data.app === 'lifeOS') s.subs.push(Object.assign({ id }, data)); }
     else if (c === 'vo2') s.vo2.push(data);
+    else if (c === 'passos') s.passos[id] = data;
     else if (c === 'plano' && id === 'padrao') s.plano = data;
     else if (c === 'config' && id === 'perfil') s.perfil = data;
     else if (c === 'config' && id === 'historico') s.hist = data;
@@ -40,7 +41,7 @@ export function estado(BO, rows) {
 
 /* Meta e plano que valiam na data (os mesmos da tela) */
 const vg = (BO, s, d) => BO.vigente(s.hist, d, s.plano, s.meta);
-const cqDe = (BO, s) => BO.conquistas({ dias: s.dias, plano: s.plano, meta: s.meta, hist: s.hist, meds: s.meds, pesos: s.pesos, treino: s.treino, exs: s.exs, metas: s.metas, vo2: s.vo2 });
+const cqDe = (BO, s) => BO.conquistas({ dias: s.dias, plano: s.plano, meta: s.meta, hist: s.hist, meds: s.meds, pesos: s.pesos, treino: s.treino, exs: s.exs, metas: s.metas, vo2: s.vo2, passos: s.passos });
 
 /* Troféu de contagem que sai com mais 1 (treinos, alongamentos, semanas completas, aumentos de carga) */
 function falta1(cq, re) {

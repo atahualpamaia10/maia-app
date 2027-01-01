@@ -21,7 +21,7 @@ const meta=()=>({kcal:+perfil.kcal||0,p:+perfil.p||0,c:+perfil.c||0,g:+perfil.g|
 const pronto=()=>ok&&perfil&&plano;
 /* Meta e plano que valiam na data (histórico em config/historico; sem ele, os atuais) */
 const vig=d=>BO.vigente(hist,d,plano,meta());
-const st=()=>({dias,plano,meta:meta(),hist,meds,pesos,vo2,treino,exs,metas:metasTr()});
+const st=()=>({dias,plano,meta:meta(),hist,meds,pesos,vo2,treino,exs,metas:metasTr(),passos:Relogio.passos()});
 const tab=()=>App.pag();
 const dlt=v=>(v>0?'+':'-')+n1(Math.abs(v));
 
@@ -268,7 +268,7 @@ function muda(){App.pinta();clearTimeout(rwTimer);rwTimer=setTimeout(confere,0)}
    Fica no banco, então o que foi visto no iPhone não aparece de novo no Mac. */
 function salvaRw(){if(!db)return;db.doc('config/rewards').set(rw).catch(()=>{})}
 function confere(){
-  if(!pronto()||!rwOk)return;
+  if(!pronto()||!rwOk||!Relogio.passos())return;
   const cq=BO.conquistas(st()),ganhos=cq.filter(c=>c.ok).map(c=>c.id);
   rw.anim=rw.anim||[];rw.vistos=rw.vistos||[];
   if(tab()==='rewards'){const nv=ganhos.filter(id=>!rw.vistos.includes(id));if(nv.length){novosTela=novosTela.concat(nv);rw.vistos=ganhos.slice();salvaRw();App.pinta();return}}
@@ -375,7 +375,7 @@ function liga(){
 }
 const VISTA={hoje:vHoje,treino:vTreino,medidas:vMedidas,rewards:vRewards};
 const peso=()=>{$('kg2').value='';$('kg2').placeholder='ex.: 88,4';$('dpeso').showModal()};
-return{liga,recarrega:()=>banco.recarrega(),pronto,chamada,cardHoje,resumoDia,desde,peso,
+return{liga,recarrega:()=>banco.recarrega(),pronto,muda,chamada,cardHoje,resumoDia,desde,peso,
   pagina:p=>pronto()?VISTA[p]():ok?'<p class="vz">O plano ainda não foi carregado no banco.</p>':'',
   mostra(p){if(p==='hoje')sel=hojeISO();if(p!=='rewards')novosTela=[];trOff=0;calOff=0;clearTimeout(rwTimer);rwTimer=setTimeout(confere,0)},
   treinar(){janTreino(hojeISO())}};

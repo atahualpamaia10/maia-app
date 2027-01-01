@@ -32,11 +32,13 @@ Deno.serve(async req => {
   if (req.headers.get('x-aviso') !== (await segredos()).habits_aviso_token) return new Response('não', { status: 401 });
   const tipo = new URL(req.url).searchParams.get('tipo') || 'minuto';
   const corpo = await req.json().catch(() => ({}));
-  const [BO, { data: rows, error }] = await Promise.all([
+  const [BO, { data: rows, error }, pas] = await Promise.all([
     logica(),
-    db.from('body_docs').select('colecao,id,data').eq('user_id', U).not('colecao', 'in', '(frases,alimentos,trocas)')
+    db.from('body_docs').select('colecao,id,data').eq('user_id', U).not('colecao', 'in', '(frases,alimentos,trocas)'),
+    db.from('garmin_dias').select('dia,passos:dados->dia->passos').eq('user_id', U).gte('dia', '2027-01-01').order('dia')
   ]);
-  if (error) return new Response(error.message, { status: 500 });
+  if (error || pas.error) return new Response((error || pas.error)!.message, { status: 500 });
+  rows!.push(...pas.data!.map(x => ({ colecao: 'passos', id: x.dia, data: x.passos })));
 
   /* teste: um aviso simples pros aparelhos (ou pra uma inscrição mandada no corpo, pra conferir o envio) */
   const r = tipo === 'teste'

@@ -146,6 +146,8 @@
   /* Troféus em cinco níveis. Sobe de nível ao ganhar todos os troféus do nível. */
   const NIVEIS = ['Começo', 'Ritmo', 'Disciplina', 'Elite', 'Lenda'];
   const MARCOS = [5, 10, 25, 50, 100];
+  /* Meta de passos por dia. Os troféus contam os dias a partir da data em que ele definiu a meta */
+  const META_PASSOS = 5000, PASSOS_DESDE = '2027-01-01';
   /* +1 cm (ou −1 cm) desde a primeira medição completa; vale o lado que mudar primeiro */
   const CM = [['ombro', 'ombro', ['ombro'], 1], ['torax', 'tórax', ['torax'], 1], ['braco', 'braço', ['bracoD', 'bracoE'], 1], ['ant', 'antebraço', ['antD', 'antE'], 1],
     ['coxa', 'coxa', ['coxaD', 'coxaE'], 1], ['pant', 'panturrilha', ['pantD', 'pantE'], 1], ['cintura', 'cintura', ['cintura'], -1], ['abdomen', 'abdômen', ['abdomen'], -1]];
@@ -190,6 +192,8 @@
     const c40 = Math.max(0, ...meds.map(bracoC).filter(Boolean));
     const sh = shapeAtual(meds);
     const at = atividades(dias);
+    const pas = st.passos || {}, pasOk = d => d >= PASSOS_DESDE && pas[d] >= META_PASSOS;
+    const nPas = Object.keys(pas).filter(pasOk).length, pasBest = maiorSeq(Object.keys(pas), pasOk);
     const semC = semanasCompletas(treino, exs, metas), cargas = aumentosCarga(treino);
     const v2 = Math.max(0, ...(st.vo2 || []).map(x => +x.valor || 0));
     const f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -197,7 +201,7 @@
     const seq = (n, nv) => ({ id: 'seq' + n, nivel: nv, nome: n + ' dias seguidos', ok: best >= n, prog: `${Math.min(best, n)} de ${n}` });
     const ativ = (nv) => {
       const n = MARCOS[nv];
-      return [['treino', 'treinos', at.treinos], ['along', 'alongamentos', at.along], ['medit', 'meditações', at.medit], ['leit', 'leituras', at.leit]]
+      return [['treino', 'treinos', at.treinos], ['along', 'alongamentos', at.along], ['medit', 'meditações', at.medit], ['leit', 'leituras', at.leit], ['passos', 'dias de 5 mil passos', nPas]]
         .map(([k, nome, v]) => ({ id: k + n, nivel: nv, nome: n + ' ' + nome, ok: v >= n, prog: `${Math.min(v, n)} de ${n}` }));
     };
     /* Escadinhas: shape até 1,618 e braço contraído até 40, um degrau por nível */
@@ -239,6 +243,7 @@
       vo2Deg(51, 2, 'vo251'),
       ...musc(2),
       ...ativ(2),
+      { id: 'pseq7', nivel: 2, nome: 'Semana de 5 mil passos', ok: pasBest >= 7, prog: `${Math.min(pasBest, 7)} de 7 dias seguidos` },
       ...cm,
       shapeDeg(1.50, 3, 'shape150'),
       bracoDeg(39, 3, 'braco39'),
@@ -360,6 +365,6 @@
     return { tipo: 'mantem', kg, hi };
   }
 
-  const api = { MUSC, PRIORIDADE, METAS, segunda, seriesMusc, ultimoMusc, sugestoes, e1rm, forca, sessoes, melhor, cargaDe, cargaRef, progressao, kcal, soma, iso, soma1, entre, itensDaRefeicao, totalDia, marcadas, fechado, vigente, fechadoEm, sequencia, maiorSeq, MED, COMPLETA, ordena, completa, shapeDe, shapeAtual, shapeLevel, bracoC, alertaCintura, recordes, proximas, gasto, TIPOS, nomeTipo, atividades, NIVEIS, MARCOS, conquistas, nivel, corpoEm, formas, REF };
+  const api = { META_PASSOS, PASSOS_DESDE, MUSC, PRIORIDADE, METAS, segunda, seriesMusc, ultimoMusc, sugestoes, e1rm, forca, sessoes, melhor, cargaDe, cargaRef, progressao, kcal, soma, iso, soma1, entre, itensDaRefeicao, totalDia, marcadas, fechado, vigente, fechadoEm, sequencia, maiorSeq, MED, COMPLETA, ordena, completa, shapeDe, shapeAtual, shapeLevel, bracoC, alertaCintura, recordes, proximas, gasto, TIPOS, nomeTipo, atividades, NIVEIS, MARCOS, conquistas, nivel, corpoEm, formas, REF };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BO = api;
 })(this);
