@@ -1,4 +1,4 @@
-/* ── Relógio: o que o robô da Garmin grava todo dia às 8h30 (sono, corpo e treinos). Só leitura ── */
+/* ── Relógio: o que o robô da Garmin grava todo dia a partir das 8h30 (sono, corpo e treinos). Só leitura ── */
 const Relogio = (() => {
   const { cx, hl, seg, kpis, barras, hm, n0, n1, IC } = UI;
   const DS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -16,7 +16,7 @@ const Relogio = (() => {
   const ultimaVez = () => L && L.length ? L.reduce((a, x) => x.updated_at > a ? x.updated_at : a, '') : '';
   /* aviso se o robô parar: mais de 36 horas sem gravar */
   const parado = () => { const u = ultimaVez(); return u && Date.now() - new Date(u) > 36 * 36e5 ? `<div class="av"><span>A Garmin não atualiza desde ${new Date(u).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. Sono e passos podem estar velhos.</span></div>` : ''; };
-  const ajuste = () => { const u = ultimaVez(); return u ? cx('Garmin', `<p class="nota">Puxa sozinho todo dia às 8h30. Última vez: ${new Date(u).toLocaleString('pt-BR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</p>`) : ''; };
+  const ajuste = () => { const u = ultimaVez(); return u ? cx('Garmin', `<p class="nota">Puxa sozinho todo dia às 8h30 e, se o sono ainda não chegou, de hora em hora até 20h30. Última vez: ${new Date(u).toLocaleString('pt-BR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</p>`) : ''; };
 
   /* a janela de dias do calendário, com buraco onde não teve relógio */
   const faixa = (ate, n) => { const m = Object.fromEntries(L.map(x => [x.dia, x.dados])); return Array.from({ length: n }, (_, i) => { const d = BO.soma1(ate, i - n + 1); return { d, x: m[d] || {} }; }); };

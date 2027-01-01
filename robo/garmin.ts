@@ -1,6 +1,6 @@
 /* MAIA: robô da Garmin (função garmin-sync no Supabase).
-   O agendador do banco chama todo dia às 8h30 de Brasília e, se a Garmin falhar, de novo a cada
-   15 minutos até 20h45, parando quando o dia entra (tarefa garmin-manha). Cada passada relê os últimos
+   O agendador do banco chama todo dia às 8h30 de Brasília e de hora em hora até 20h30, parando
+   quando o sono da noite entra (tarefa garmin-manha). Cada passada relê os últimos
    7 dias, porque o relógio pode sincronizar depois, e grava um registro por dia em garmin_dias.
    Período maior, pra buscar histórico: ?de=AAAA-MM-DD&ate=AAAA-MM-DD (até 28 dias).
    Chave da Garmin e senha do agendador ficam no cofre do banco. */

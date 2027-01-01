@@ -95,11 +95,13 @@ function cardHoje(){
 /* o que o gráfico Meus dias precisa de cada data */
 const resumoDia=k=>{const d=dias[k]||{},v=vig(k),t=BO.totalDia(d,v.plano);return{kcal:t.kcal||null,semProt:t.p<v.meta.p*.9,fechou:BO.fechadoEm(dias,k,hist,plano,meta()),faixa:[v.meta.kcal*.9,v.meta.kcal*1.1],at:{treinos:d.treinos||[],along:!!d.along,medit:!!d.medit,leit:!!d.leit}}};
 const desde=()=>Object.keys(dias).sort()[0]||hojeISO();
-function semana(){
-  const h=hojeISO();let fe=0,tq=0;
-  const c=[6,5,4,3,2,1,0].map(i=>{const k=BO.soma1(h,-i),d=dias[k]||{},f=BO.fechadoEm(dias,k,hist,plano,meta()),p=BO.marcadas(d,vig(k).plano)>0,t=(d.treinos||[]).length;if(f)fe++;tq+=t;
-    return `<button class="${k===sel?'h':''}" data-f="dia" data-a="${k}" data-dica="${esc(`${CAP(DL[new Date(k+'T12:00').getDay()])}, ${dtxt(k)}|${f?'dieta fechada':p?'parte da dieta':'sem dieta marcada'}|${t?d.treinos.map(BO.nomeTipo).join(', '):'sem treino'}`)}">${dow(k)}<i class="${f?'f':p?'p':''}">${f?IC.ok:''}</i><i class="q ${t?'f':''}"></i></button>`}).join('');
-  return{html:`<div class="sm">${c}</div>`,pe:`<div class="lg" style="margin-top:10px"><span><i style="border-radius:50%"></i>Dieta fechada <b>${fe} de 7</b></span><span><i style="--k:60%"></i>Treinos <b>${tq}</b></span></div>`};
+/* calendário da dieta: cinco semanas, de segunda a domingo. Quem começou há pouco vê as próximas semanas ainda vazias */
+function calDieta(){
+  const h=hojeISO(),seg_=k=>BO.soma1(k,-((new Date(k+'T12:00').getDay()+6)%7)),a=BO.soma1(seg_(h),-28),b=seg_(desde()),ini=a>b?a:b;let fe=0,pa=0,tq=0;
+  const c=Array.from({length:35},(_,i)=>{const k=BO.soma1(ini,i),s=i%7?'':`<span>${dtxt(k)}</span>`;if(k>h)return s+`<i class="n">${+k.slice(8)}</i>`;
+    const d=dias[k]||{},f=BO.fechadoEm(dias,k,hist,plano,meta()),p=BO.marcadas(d,vig(k).plano)>0,t=(d.treinos||[]).length;if(f)fe++;else if(p)pa++;tq+=t;
+    return s+`<button class="${f?'e':''}${k===sel?' on':''}${t?' tr_':''}" style="--p:${f?100:p?30:0}%" data-f="dia" data-a="${k}" data-dica="${esc(`${CAP(DL[new Date(k+'T12:00').getDay()])}, ${dtxt(k)}|${f?'dieta fechada':p?'parte da dieta':'sem dieta marcada'}|${t?d.treinos.map(BO.nomeTipo).join(', '):'sem treino'}`)}">${+k.slice(8)}</button>`}).join('');
+  return `<div class="mp cd_"><span></span>${['seg','ter','qua','qui','sex','sáb','dom'].map(x=>`<span class="d_">${x}</span>`).join('')}${c}</div><div class="lg" style="margin-top:10px"><span><i></i>Fechada <b>${fe}</b></span><span><i style="--k:30%"></i>Parcial <b>${pa}</b></span><span><i class="tq_"></i>Treino <b>${tq}</b></span></div>`;
 }
 
 /* ── Hoje ── */
@@ -113,13 +115,13 @@ function vHoje(){
   const mk=UI.s('hM','kcal'),nd=+UI.s('hN',14),fx=mk==='kcal'?[m.kcal*.9,m.kcal*1.1]:null,dd=Array.from({length:nd},(_,i)=>BO.soma1(h,i-nd+1));
   const g=UI.barras(dd.map(k=>{const d=dias[k],x=d?BO.totalDia(d,vig(k).plano):null,val=x?(mk==='kcal'?x.kcal:x.p):null;return{l:nd>14?dtxt(k):String(+k.slice(8)),v:val,on:k===sel,f:'dia',a:k,t:`${CAP(dow(k))} ${dtxt(k)}|${val==null?'nada lançado':n0(val)+(mk==='kcal'?' kcal':' g de proteína')}${d&&BO.fechadoEm(dias,k,hist,plano,meta())?'|dia fechado':''}`}}),{alt:200,val:nd>14?'on':'todos',fmt:n0,faixa:fx,meta:mk==='kcal'?null:m.p*.9,metaT:mk==='kcal'?'':'mínimo',larg:620,dens:nd>14?5:1});
   const at=BO.atividades(dias),prox=(q)=>BO.MARCOS.find(x=>x>q);
-  const seq=BO.sequencia(dias,plano,meta(),h,hist),rec=BO.maiorSeq(Object.keys(dias),d=>BO.fechadoEm(dias,d,hist,plano,meta())),w=semana();
+  const seq=BO.sequencia(dias,plano,meta(),h,hist),rec=BO.maiorSeq(Object.keys(dias),d=>BO.fechadoEm(dias,d,hist,plano,meta()));
   const nav=`<div class="dr"><button class="rb" data-f="diaAnda" data-a="-1" aria-label="Dia anterior">${IC.volta}</button><b>${eh?'Hoje':CAP(dow(sel))+' '+dtxt(sel)}</b><button class="rb" data-f="diaAnda" data-a="1" aria-label="Próximo dia" ${eh?'disabled':''}>${IC.vai}</button>${eh?'':'<button class="btn" data-f="dia" data-a="'+h+'">Hoje</button>'}</div>`;
   return hl(tit,`${n0(t.kcal)} de ${n0(m.kcal)} kcal, ${n0(t.p)} de ${n0(m.p)} g de proteína.`,nav)+`<div class="gd">
   ${cx('Refeições e atividades',ls(pl.refeicoes.map(r=>{const e=dia.ref&&dia.ref[r.id]||{},its=itensDe(dia,r);return li(ck(e.ok,'ref',r.id,r.nome),esc(r.nome),e.troca?'substituída por '+esc(e.troca):esc(its.map(i=>i.n).join(', ')),`${n0(kcalDe(its))}<small>kcal, ${esc(r.hora)}</small>`,{cls:e.ok?'fe':'',f:'refeicao',a:sel+'|'+r.id})}))+(ex.length?`<h3 style="margin:12px 0 2px">Fora do plano</h3>`+ls(ex.map(i=>li('',esc(i.n),'',n0(BO.kcal(i))+' kcal'))):'')+`<div style="height:14px"></div>`+ls([atividades(dia,'tipoTreino','hab',k=>`${at[k]} no total${prox(at[k])?', próximo troféu em '+prox(at[k]):''}`)]),{cls:'w2',q:`O dia fecha com as ${pl.refeicoes.length} refeições, calorias entre 90% e 110% da meta e pelo menos 90% da proteína. Atividades não contam.`,dir:`<span class="tg${n===pl.refeicoes.length?' bo_':''}">${n} de ${pl.refeicoes.length}</span>`})}
   ${cx('Consumo do dia',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">${an('Calorias',t.kcal,m.kcal,'')}${an('Proteína',t.p,m.p,'g')}</div>${hb([{n:'Carbo',v:`${n0(t.c)} de ${n0(m.c)} g`,p:t.c/m.c},{n:'Gordura',v:`${n0(t.g)} de ${n0(m.g)} g`,p:t.g/m.g}])}<p class="ft" style="margin-top:12px"><span>${CAP(faixaK)}. Gasto estimado: ${n0(BO.gasto(kg,perfil))} kcal</span></p>`)}
   ${cx('Histórico diário',`<div class="fl">${seg('hM',[['kcal','Calorias'],['p','Proteína']],mk,'O que mostrar')}</div>${g}`,{cls:'w2',q:`${mk==='kcal'?'A faixa mostra a meta de calorias do dia':'A linha mostra a proteína mínima do dia'}. Clique em um dia para abrir.`,dir:seg('hN',[[14,'14 dias'],[30,'30']],nd,'Quantos dias')})}
-  <div class="pil">${cx('Sequência',`<div class="pz"><b class="vv">${UI.pl(seq,'dia','dias')}</b><span class="dl">recorde ${rec}</span></div>${w.html}${w.pe}`,{q:'Dias seguidos com a dieta fechada.'})}</div></div>`;
+  ${cx('Calendário da dieta',calDieta(),{q:'Cada linha é uma semana. Cor cheia: dieta fechada. Cor clara: parte das refeições. Ponto: dia com treino.',sub:`<b>${UI.pl(seq,'dia','dias')}</b> em sequência, recorde ${rec}`})}</div>`;
 }
 /* janela da refeição: o que tem nela, com os macros */
 function janRef(a){

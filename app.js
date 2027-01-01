@@ -9,8 +9,7 @@ const App = (() => {
   const GRUPOS = { inicio: ['Início', 'tin'], dinheiro: ['Dinheiro', 'din'], futuro: ['Futuro', 'fut'], corpo: ['Corpo', 'cor'], ajustes: ['Ajustes', 'tin'] };
   const PAGS = {
     inicio: { g: 'inicio', n: 'Início', i: I('<path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14.5V15h-5v5.5H5.5A1.5 1.5 0 0 1 4 19z"/>') },
-    resumo: { g: 'dinheiro', n: 'Resumo', m: 'cart', mes: 1, i: I('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-2.5"/>') },
-    transacoes: { g: 'dinheiro', n: 'Transações', m: 'cart', mes: 1, i: I('<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>') },
+    transacoes: { g: 'dinheiro', n: 'Carteira', m: 'cart', mes: 1, i: I('<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>') },
     contas: { g: 'dinheiro', n: 'Contas', m: 'cart', i: I('<path d="M4 9.5L12 5l8 4.5zM6 10v7M10 10v7M14 10v7M18 10v7M4 19.5h16"/>') },
     cartoes: { g: 'dinheiro', n: 'Cartões', m: 'off', mes: 1, i: I('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>') },
     salario: { g: 'dinheiro', n: 'Salário', m: 'off', mes: 1, i: I('<rect x="3" y="6.5" width="18" height="11" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 12h.01M17.5 12h.01"/>') },
@@ -28,7 +27,7 @@ const App = (() => {
   const IG = { dinheiro: PAGS.salario.i, futuro: PAGS.road.i, corpo: PAGS.medidas.i };
   const doGrupo = g => Object.keys(PAGS).filter(p => PAGS[p].g === g);
   const MOD = { cart: () => Carteira, off: () => Office, corpo: () => Corpo, rel: () => Relogio };
-  const ultima = { dinheiro: 'resumo', futuro: 'road', corpo: 'hoje' };
+  const ultima = { dinheiro: 'transacoes', futuro: 'road', corpo: 'hoje' };
   let atual = 'inicio', agendado = null, pend = false;
   const selos = {};
 
@@ -53,7 +52,7 @@ const App = (() => {
   }
   document.addEventListener('focusout', () => setTimeout(() => { if (pend && !$('view').contains(document.activeElement)) agora(); }, 0));
   function vai() {
-    const h = location.hash.slice(1), p = PAGS[h] ? h : 'inicio', P = PAGS[p];
+    const h = location.hash.slice(1), v = { resumo: 'contas', carteira: 'transacoes' }[h] || h, p = PAGS[v] ? v : 'inicio', P = PAGS[p];
     atual = p; if (ultima[P.g]) ultima[P.g] = p;
     UI.fecha(); document.body.className = 'g-' + cor(p);
     document.querySelectorAll('#lado a[data-p]').forEach(a => { const on = a.dataset.p === p; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
@@ -80,7 +79,7 @@ const App = (() => {
   const mac = matchMedia('(min-width:900px)'), poeNovo = () => mac.matches ? $('lado').querySelector('.marca').after($('novo')) : $('topo').querySelector('.tl').append($('novo'));
   mac.addEventListener('change', poeNovo); poeNovo();
   const NOVO = [
-    ['tx', 'din', PAGS.transacoes.i, 'Gasto ou receita', 'lançamento em Transações'],
+    ['tx', 'din', PAGS.transacoes.i, 'Gasto ou receita', 'lançamento na Carteira'],
     ['compra', 'din', PAGS.cartoes.i, 'Compra no cartão', 'lançamento na fatura'],
     ['ref', 'cor', PAGS.hoje.i, 'Refeição', 'registro de hoje'],
     ['treino', 'cor', PAGS.treino.i, 'Treino', 'registro de hoje, com o tipo'],
