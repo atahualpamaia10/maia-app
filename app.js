@@ -29,6 +29,7 @@ const App = (() => {
   const doGrupo = g => Object.keys(PAGS).filter(p => PAGS[p].g === g);
   const MOD = { cart: () => Carteira, off: () => Office, corpo: () => Corpo, rel: () => Relogio, tar: () => Tarefas };
   const ultima = { inicio: 'inicio', dinheiro: 'transacoes', futuro: 'road', corpo: 'hoje' };
+  for (const [g, p] of Object.entries(UI.lembra('ultima') || {})) if (PAGS[p]?.g === g) ultima[g] = p;
   let atual = 'inicio', agendado = null, pend = false;
   const selos = {};
 
@@ -54,7 +55,7 @@ const App = (() => {
   document.addEventListener('focusout', () => setTimeout(() => { if (pend && !$('view').contains(document.activeElement)) agora(); }, 0));
   function vai() {
     const h = location.hash.slice(1), v = { resumo: 'contas', carteira: 'transacoes' }[h] || h, p = PAGS[v] ? v : 'inicio', P = PAGS[p];
-    atual = p; if (ultima[P.g]) ultima[P.g] = p;
+    atual = p; if (ultima[P.g]) { ultima[P.g] = p; UI.guarda('ultima', ultima); }
     UI.fecha(); document.body.className = 'g-' + cor(p);
     document.querySelectorAll('#lado a[data-p]').forEach(a => { const on = a.dataset.p === p; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     document.querySelectorAll('#baixo a').forEach(a => { a.classList.toggle('on', a.dataset.g === P.g); if (ultima[a.dataset.g] && a.dataset.g !== 'inicio') a.hash = ultima[a.dataset.g]; });

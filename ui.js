@@ -30,7 +30,14 @@ const UI = (() => {
 
   /* escolhas e ações. Linha de tabela também responde ao Enter */
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('tr[data-f]')) e.target.click(); });
-  const S = {}, F = {};
+  /* a última escolha dele em cada tela fica guardada no aparelho: botões, filtros, contas marcadas e mês.
+     Mudou ou tirou uma opção de um botão: trocar a chave dele, porque a escolha antiga continua guardada.
+     O mês vale até o mês do calendário virar, pra não abrir em janeiro quando já é fevereiro */
+  const TELA = (() => { try { return JSON.parse(localStorage.getItem('lifeos.tela')) || {}; } catch (e) { return {}; } })();
+  const guarda = (k, v) => { TELA[k] = v; try { localStorage.setItem('lifeos.tela', JSON.stringify(TELA)); } catch (e) {} }, lembra = k => TELA[k];
+  const esteMes = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
+  const guardaMes = (k, v) => guarda(k, { v, em: esteMes() }), lembraMes = (k, d) => TELA[k] && TELA[k].em === esteMes() ? TELA[k].v : d;
+  const S = new Proxy(TELA.s || (TELA.s = {}), { set(o, k, v) { o[k] = v; guarda('s', o); return true; } }), F = {};
   const s = (k, d) => S[k] ?? d;
   const faz = (n, fn) => { F[n] = fn; };
   document.addEventListener('click', e => {
@@ -179,5 +186,5 @@ const UI = (() => {
 
   /* tabela de duas colunas dentro da dica */
   const d2 = l => l.map(([n, v]) => `<span class="d2">${n}<b>${v}</b></span>`).join('');
-  return { rosca, delta, mini, info, nota, nivel, tabela, leg, TOM, d2, $, esc, I, IC, f2, rs, rt, mil, n0, n1, curto, hm, pl, cel, s, S, faz, refaz, hl, cx, seg, kpis, prog, anel, ck, lk, li, ls, hb, faixa, vz, barras, linha, abre, fecha, volta, atualiza, monta: () => J && monta(), digitando, aberta: () => jan.open };
+  return { rosca, delta, mini, info, nota, nivel, tabela, leg, TOM, d2, $, esc, I, IC, f2, rs, rt, mil, n0, n1, curto, hm, pl, cel, s, S, guarda, lembra, guardaMes, lembraMes, faz, refaz, hl, cx, seg, kpis, prog, anel, ck, lk, li, ls, hb, faixa, vz, barras, linha, abre, fecha, volta, atualiza, monta: () => J && monta(), digitando, aberta: () => jan.open };
 })();

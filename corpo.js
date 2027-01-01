@@ -15,7 +15,7 @@ const CUP=nv=>`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="${TROFEU}" s
 let db=null,ok=false;
 let perfil=null,plano=null,hist=null,dias={},meds=[],pesos=[],vo2=[],treino={},exs={},cfgTreino=null;
 let rw=null,rwOk=false,novosTela=[],rwTimer=null,frases=[];
-let trOff=0,sel=hojeISO(),parte='bracoD',calOff=0;
+let trOff=0,sel=hojeISO(),parte=UI.lembra('parte')||'bracoD',calOff=0;
 
 const meta=()=>({kcal:+perfil.kcal||0,p:+perfil.p||0,c:+perfil.c||0,g:+perfil.g||0});
 const pronto=()=>ok&&perfil&&plano;
@@ -230,7 +230,7 @@ function janMissao(k){
 
 /* ── Rewards ── */
 function vRewards(){
-  const cq=BO.conquistas(st()),N=BO.nivel(cq),m=meta(),h=hojeISO(),nv=+UI.s('nv',N.i),prox=BO.NIVEIS[N.i+1],l=cq.filter(c=>c.nivel===nv),falta=N.total-N.feitos;
+  const cq=BO.conquistas(st()),N=BO.nivel(cq),m=meta(),h=hojeISO(),nv=+UI.s('nv'+N.i,N.i),prox=BO.NIVEIS[N.i+1],l=cq.filter(c=>c.nivel===nv),falta=N.total-N.feitos;
   const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+calOff);const y=base.getFullYear(),mo=base.getMonth(),nd=new Date(y,mo+1,0).getDate();
   let cel=['D','S','T','Q','Q','S','S'].map(d=>`<span>${d}</span>`).join('')+'<b class="x"></b>'.repeat(new Date(y,mo,1).getDay()),fe=0;
   for(let d=1;d<=nd;d++){const k=BO.iso(new Date(y,mo,d)),dd=dias[k],f=BO.fechadoEm(dias,k,hist,plano,m),p=dd&&BO.marcadas(dd,vig(k).plano)>0;if(f)fe++;cel+=`<b class="${k>h?'fu':f?'f':p?'p':''}${k===h?' h':''}">${d}</b>`}
@@ -238,7 +238,7 @@ function vRewards(){
   const fr=c=>{const q=/^([\d.,]+) de ([\d.,]+)/.exec(c.prog||'');if(!q)return 0;const x=v=>+v.replace(/\./g,'').replace(',','.');return Math.min(1,x(q[1])/x(q[2]))};
   const perto=cq.filter(c=>!c.ok).map(c=>({c,p:fr(c)})).filter(x=>x.p>0).sort((a,b)=>a.c.nivel-b.c.nivel||b.p-a.p).slice(0,5),rec=BO.recordes(meds);
   return hl(N.fim?'Todos os troféus':`Nível ${N.nome}: ${N.feitos} de ${N.total} troféus`,`${N.todos} de ${N.de} no total.${prox?` Próximo nível: ${prox}.`:''}`)+`<div class="gd">
-  <div class="pil w2">${cx('Níveis',`<div class="nvs">${BO.NIVEIS.map((n,i)=>{const q=cq.filter(c=>c.nivel===i),f=q.filter(c=>c.ok).length;return `<button data-s="nv:${i}" aria-pressed="${i===nv}" class="${f?'':'of'}">${i?`<u aria-hidden="true">${IC.vai}</u>`:''}${CUP(i)}${n}${prog(f/q.length)}<span>${f} de ${q.length}</span></button>`}).join('')}</div><h3 style="margin:16px 0 10px">Troféus do ${BO.NIVEIS[nv]}</h3><div class="tro">${l.slice().sort((a,b)=>b.ok-a.ok).map(c=>`<div class="${c.ok?(novosTela.includes(c.id)?'nv_':''):'of'}">${CUP(nv)}<b>${esc(c.nome)}</b><small>${novosTela.includes(c.id)?'novo':c.ok?'conquistado':esc(c.prog)}</small></div>`).join('')}</div>`,{q:'Troféus conquistados em cada nível. Clique em um nível para ver a lista.'})}
+  <div class="pil w2">${cx('Níveis',`<div class="nvs">${BO.NIVEIS.map((n,i)=>{const q=cq.filter(c=>c.nivel===i),f=q.filter(c=>c.ok).length;return `<button data-s="nv${N.i}:${i}" aria-pressed="${i===nv}" class="${f?'':'of'}">${i?`<u aria-hidden="true">${IC.vai}</u>`:''}${CUP(i)}${n}${prog(f/q.length)}<span>${f} de ${q.length}</span></button>`}).join('')}</div><h3 style="margin:16px 0 10px">Troféus do ${BO.NIVEIS[nv]}</h3><div class="tro">${l.slice().sort((a,b)=>b.ok-a.ok).map(c=>`<div class="${c.ok?(novosTela.includes(c.id)?'nv_':''):'of'}">${CUP(nv)}<b>${esc(c.nome)}</b><small>${novosTela.includes(c.id)?'novo':c.ok?'conquistado':esc(c.prog)}</small></div>`).join('')}</div>`,{q:'Troféus conquistados em cada nível. Clique em um nível para ver a lista.'})}
   ${cx('Recordes do corpo',`<div class="rcs">${BO.MED.filter(([k])=>rec[k]).map(([k,l])=>{const r=String(rec[k].rotulo);return `<div><span>${esc(l)}<small>${r.length===10?dtxt(r)+'/'+r.slice(2,4):esc(r)}</small></span><b>${n1(rec[k].v)}</b></div>`}).join('')}</div>`,{q:'Melhor marca de cada medida, em cm: a maior, exceto cintura e abdômen, em que vale a menor.'})}</div>
   <div class="pil">${perto.length?cx('Próximos troféus',hb(perto.map(({c,p})=>({n:esc(c.nome),v:`<span class="dl">${esc(c.prog)}</span>`,p})))):''}
   ${cx(`${CAP(MS[mo])} ${y}`,`<div class="cal">${cel}</div><p class="ft" style="margin-top:12px"><span><b>${fe}</b> ${fe===1?'dia fechado':'dias fechados'}</span><span>Tom claro: dieta parcial</span></p>`,{dir:`<button class="rb" data-f="calAnda" data-a="-1" aria-label="Mês anterior">${IC.volta}</button><button class="rb" data-f="calAnda" data-a="1" aria-label="Próximo mês" ${calOff>=0?'disabled':''}>${IC.vai}</button>`})}</div></div>`;
@@ -252,7 +252,7 @@ UI.faz('tiraTreino',a=>{const[d,i]=a.split('|');salvaDia(d,x=>{x.treinos=(x.trei
 UI.faz('dia',d=>{sel=d;App.agora()});UI.faz('diaAnda',n=>{const d=BO.soma1(sel,+n);if(d<=hojeISO())sel=d;App.agora()});
 UI.faz('trAnda',n=>{trOff=Math.min(0,trOff+ +n);App.agora()});UI.faz('trSem',n=>{UI.S.tM='semana';trOff=+n;App.agora()});UI.faz('calAnda',n=>{calOff=Math.min(0,calOff+ +n);App.agora()});
 UI.faz('musculo',janMusc);UI.faz('exercicio',janEx);UI.faz('missao',janMissao);UI.faz('peso',()=>peso());
-UI.faz('parte',a=>{const[g,k]=a.split('|');parte=g;if(g==='tronco'&&k)UI.S.p_tronco=k;if(g==='bracoD'&&k)UI.S.p_bracoD=/C[DE]$/.test(k)?'contr':'relax';App.agora()});
+UI.faz('parte',a=>{const[g,k]=a.split('|');parte=g;UI.guarda('parte',g);if(g==='tronco'&&k)UI.S.p_tronco=k;if(g==='bracoD'&&k)UI.S.p_bracoD=/C[DE]$/.test(k)?'contr':'relax';App.agora()});
 UI.faz('tabMed',()=>UI.abre({g:'cor',t:'Todas as medidas',s:'em cm',h:tabMed}));
 
 /* Gravar o dia: monta o documento a partir do último que chegou do banco */

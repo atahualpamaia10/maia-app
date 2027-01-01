@@ -12,7 +12,8 @@ const key=(y,m)=>y+'-'+pad(m+1);
 const ymTxt=k=>MES[k%12].toLowerCase()+'/'+String(Math.floor(k/12)).slice(2);
 const $=id=>document.getElementById(id);
 const prox=new Date(new Date().getFullYear(),new Date().getMonth()+1,1),PY=prox.getFullYear(),PM=prox.getMonth();
-let ano=PY,sel=PM,db=null,ok=false,del=null;
+const poeMes=k=>{ano=Math.floor(k/12);sel=k%12;UI.guardaMes('fatura',k)};
+let ano=Math.floor(UI.lembraMes('fatura',PY*12+PM)/12),sel=UI.lembraMes('fatura',PY*12+PM)%12,db=null,ok=false,del=null;
 let simV=10000,itens=[],fixos=[],cfg={},road=null,fin={},extraV=0,salvaX=null,linhas=[1000,5000,10000];
 
 function doMes(y,m){
@@ -274,10 +275,10 @@ function aviso(){
 }
 
 /* ── o que cada clique faz ── */
-UI.faz('simV',v=>{simV=+v;App.agora()});UI.faz('acerta',()=>{difs().forEach(x=>Carteira.mudaFatura(x.id,x.certo));App.pinta()});
+UI.faz('simV',v=>{simV=+v;salvaAmort();App.agora()});UI.faz('acerta',()=>{difs().forEach(x=>Carteira.mudaFatura(x.id,x.certo));App.pinta()});
 UI.faz('item',id=>janItem(id));UI.faz('itemCad',id=>janItem(id,null,janCad));UI.faz('itemNovo',()=>janItem(null,UI.s('cad','mensal'),janCad));
 UI.faz('cadastro',janCad);UI.faz('cadTipo',t=>{UI.S.cad=t;janCad()});UI.faz('compra',()=>nova());
-UI.faz('fatMes',m=>{sel=+m;App.agora()});UI.faz('fatMesK',k=>{ano=Math.floor(k/12);sel=k%12;App.agora()});
+UI.faz('fatMes',m=>{poeMes(ano*12+ +m);App.agora()});UI.faz('fatMesK',k=>{poeMes(+k);App.agora()});
 UI.faz('salario',janSal);UI.faz('fixo',janFixo);UI.faz('fixoNovo',()=>janFixo());UI.faz('finAtual',janFin);
 UI.faz('anoAno',()=>UI.abre({g:'fut',t:'Projeção anual',s:'com os valores atuais',h:roadAno}));
 UI.faz('levels',()=>UI.abre({g:'fut',t:'Levels de patrimônio',s:'datas pelo patrimônio líquido, com os valores atuais',h:()=>{const L=lvl(P.start);return ls([5e4,...Array.from({length:10},(_,i)=>(i+1)*1e5)].map((m,i)=>li(`<span class="tg${i+1<=L.n?' bo_':''}">${i+1}</span>`,kfmt(m),i+1===L.n?'level atual':'',`<span class="dl">${i+1<L.n?'feito':chega(m)}</span>`)))}}));
@@ -289,14 +290,15 @@ UI.faz('apaga',async p=>{
 document.addEventListener('submit',e=>{if(!e.target.matches('form[data-col]'))return;e.preventDefault();salvar(e.target)});
 /* digitar nas premissas ou na amortização refaz só o resultado, sem tirar o foco do campo */
 const poe=(id,h)=>{const e=UI.$(id);if(e)e.innerHTML=h};
+const salvaAmort=()=>{clearTimeout(salvaX);salvaX=setTimeout(async()=>{salvaX=null;if(!db)return;try{await db.doc('config/amortiza').set({extra:extraV,linhas,unica:simV})}catch(err){erro('Não salvou a amortização ('+(err&&err.code||'erro')+').')}},400)};
 document.addEventListener('input',e=>{const el=e.target;
   if(el.matches('#inp input')){const v=parse(el.value,el.dataset.kind);el.closest('.inb').classList.toggle('bad',v===null);if(v===null)return;P[el.dataset.k]=v;poe('rCima',roadCima());poe('rGraf',roadGraf());poe('rLev',roadLevel());salvaRoad();return}
-  if(el.id==='simIn'){const v=el.value.trim()===''?0:parse(el.value,'money');el.closest('.inb').classList.toggle('bad',v===null);if(v===null)return;simV=v;poe('fSim',finSimu());poe('fRef',finRef());return}
+  if(el.id==='simIn'){const v=el.value.trim()===''?0:parse(el.value,'money');el.closest('.inb').classList.toggle('bad',v===null);if(v===null)return;simV=v;poe('fSim',finSimu());poe('fRef',finRef());salvaAmort();return}
   if(el.id!=='extraIn'&&!el.classList.contains('lin'))return;
   const v=el.value.trim()===''?0:parse(el.value,'money');el.closest('.inb').classList.toggle('bad',v===null);if(v===null)return;
   if(el.id==='extraIn')extraV=v;else linhas[+el.dataset.k]=v;
   poe('fGraf',finGraf());poe('fMes',finMes());
-  clearTimeout(salvaX);salvaX=setTimeout(async()=>{if(!db)return;try{await db.doc('config/amortiza').set({extra:extraV,linhas})}catch(err){erro('Não salvou a amortização ('+(err&&err.code||'erro')+').')}},700)});
+  salvaAmort()});
 
 async function salvar(f){
   const col=f.dataset.col,id=f.dataset.id,d=Object.fromEntries(new FormData(f));
@@ -342,11 +344,11 @@ function liga(){
   db.collection('itens').onSnapshot(s=>{itens=s.docs.map(d=>Object.assign({id:d.id},d.data()));ok=true;App.pinta()},fail);
   db.collection('fixos').onSnapshot(s=>{fixos=s.docs.map(d=>Object.assign({id:d.id},d.data()));App.pinta()},fail);
   db.doc('config/salario').onSnapshot(s=>{cfg=s.exists?s.data():{};App.pinta()},fail);
-  db.doc('config/amortiza').onSnapshot(s=>{if(foco('#extraIn,.lin'))return;const o=s.exists?s.data():{};extraV=+o.extra||0;if(Array.isArray(o.linhas)&&o.linhas.length===3)linhas=o.linhas.map(v=>+v||0);App.pinta()},fail);
+  db.doc('config/amortiza').onSnapshot(s=>{if(salvaX||foco('#extraIn,.lin,#simIn'))return;const o=s.exists?s.data():{};extraV=+o.extra||0;if(typeof o.unica==='number')simV=o.unica;if(Array.isArray(o.linhas)&&o.linhas.length===3)linhas=o.linhas.map(v=>+v||0);App.pinta()},fail);
   db.doc('config/financiamento').onSnapshot(s=>{fin=s.exists?s.data():{};App.pinta()},fail);
   db.doc('config/road').onSnapshot(s=>{road=s.exists?s.data():null;if(road&&!foco('#inp input'))FIELDS.forEach(([k])=>{if(typeof road[k]==='number')P[k]=road[k]});App.pinta()},fail);
 }
 const VISTA={cartoes:vCartoes,salario:vSalario,fixos:vFixos,road:vRoad,fin:vFin};
 return{liga,banco:()=>db,recarrega:()=>banco.recarrega(),nova,aviso,pagina:p=>VISTA[p](),mes:()=>MESL[sel]+' '+ano,
-  anda:d=>{const k=d?ano*12+sel+d:PY*12+PM;ano=Math.floor(k/12);sel=k%12}};
+  anda:d=>poeMes(d?ano*12+sel+d:PY*12+PM)};
 })();

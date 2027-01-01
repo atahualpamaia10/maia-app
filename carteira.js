@@ -5,7 +5,7 @@ let S;                       // espelho de dados, preenchido no boot após login
 const U = Store.util;
 
 const ui = {
-  ym: U.currentYM(),
+  ym: UI.lembraMes('ym', U.currentYM()),
   editingId: null,   // id da transação em edição (null = nova)
   formType: 'expense',
 };
@@ -83,7 +83,7 @@ function accountBalance(accId) {
 // contas selecionadas (default: só a principal = primeira criada); descarta ids que sumiram
 function selectedAccounts() {
   const ids = S.accounts.map(a => a.id);
-  if (!ui.accSel) ui.accSel = new Set(ids.slice(0, 1));
+  if (!ui.accSel) ui.accSel = new Set(UI.lembra('contas') || ids.slice(0, 1));
   else for (const id of [...ui.accSel]) if (!ids.includes(id)) ui.accSel.delete(id);
   return ui.accSel;
 }
@@ -391,18 +391,19 @@ async function deleteTx() {
 }
 
 /* ── o que cada clique faz ── */
-UI.faz('conta', id => { const sel = selectedAccounts(); sel.has(id) ? sel.delete(id) : sel.add(id); App.agora(); });
+UI.faz('conta', id => { const sel = selectedAccounts(); sel.has(id) ? sel.delete(id) : sel.add(id); UI.guarda('contas', [...sel]); App.agora(); });
 UI.faz('carry', () => { Store.setPref('carry', !S.prefs.carry); App.agora(); });
 UI.faz('consolida', id => { const t = S.transactions.find(x => x.id === id); Store.updateTransaction(id, { cleared: !t.cleared }); UI.refaz(); });
 UI.faz('editaTx', id => { const t = S.transactions.find(x => x.id === id); if (t && !isLocked(U.ymOf(t.date))) openTxModal(id); });
 UI.faz('mesDinheiro', ym => janMes(ym, App.pag() === 'inicio' ? principal() : selectedAccounts()));
 UI.faz('mesPrincipal', ym => janMes(ym, principal()));
 UI.faz('mesFalta', ym => UI.abre({ g: 'din', t: 'Lançamentos em aberto', s: `${cap(ym)}${anoSe(ym)}`, h: () => ls(doMes(ym, todas()).filter(t => !t.cleared).map(t => txLi(t, todas()))) || UI.vz('Nada em aberto.') }));
-UI.faz('txMes', n => { ui.ym = U.addMonthsYM(ui.ym, +n); App.agora(); });
-UI.faz('txHoje', () => { ui.ym = U.currentYM(); App.agora(); });
+const vaiMes = ym => { ui.ym = ym; UI.guardaMes('ym', ym); };
+UI.faz('txMes', n => { vaiMes(U.addMonthsYM(ui.ym, +n)); App.agora(); });
+UI.faz('txHoje', () => { vaiMes(U.currentYM()); App.agora(); });
 UI.faz('txNova', () => openTxModal(null));
-UI.faz('extrato', ym => { UI.fecha(); ui.ym = ym; App.ir('transacoes'); });
-UI.faz('novaConta', async () => { const r = await askAccount(null); if (!r) return; const a = Store.addAccount(r.name, r.initial); ui.accSel?.add(a.id); render(); });
+UI.faz('extrato', ym => { UI.fecha(); vaiMes(ym); App.ir('transacoes'); });
+UI.faz('novaConta', async () => { const r = await askAccount(null); if (!r) return; const a = Store.addAccount(r.name, r.initial); ui.accSel?.add(a.id); UI.guarda('contas', [...selectedAccounts()]); render(); });
 UI.faz('editaConta', async id => {
   const a = accById(id), r = await askAccount({ name: a.name, initial: a.initial }); if (!r) return;
   if (r.excluir) {
@@ -451,6 +452,6 @@ return {
   reserva: () => { const r = S && reservaConta(); return r ? { nome: r.name, saldo: accountBalance(r.id) / 100 } : null; },
   nova: () => openTxModal(null),
   mes: () => { const { name, year } = ymLabel(ui.ym); return `${name} ${year}`; },
-  anda: d => { ui.ym = d ? U.addMonthsYM(ui.ym, d) : U.currentYM(); },
+  anda: d => vaiMes(d ? U.addMonthsYM(ui.ym, d) : U.currentYM()),
 };
 })();
