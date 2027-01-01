@@ -50,20 +50,20 @@ const MeusDias = (() => {
     return l.map((x, i) => sel === i || (u - i) % pa === 0 && (sel == null || Math.abs(i - sel) >= pa) ? `<span class="${i === (sel ?? u) ? 's' : ''}" style="left:${p(X(i))}%">${n > 7 ? +x.d.slice(8) : dow(x.d)}</span>` : '').join('');
   }
   const nomeHab = ([n, f], k) => { const t = sel != null && !k ? l[sel].treinos : []; return t.length ? UI.esc(t.map(BO.nomeTipo).join(', ')) : n + (sel == null ? ` <b>${l.reduce((a, x) => a + f(x).length, 0)}</b>` : ''); };
-  const sub = () => sel == null ? UI.cel() ? 'toca num dia' : 'passa o mouse num dia' : `${dow(l[sel].d)} ${l[sel].d.slice(8)}/${l[sel].d.slice(5, 7)}`;
+  const sub = () => sel == null ? `últimos ${l.length} dias` : `${dow(l[sel].d)} ${l[sel].d.slice(8)}/${l[sel].d.slice(5, 7)}`;
 
   function rodape() {
     const ini = Corpo.desde(), n = l.filter(x => x.d >= ini).length, m = v => v.reduce((a, b) => a + b, 0) / v.length;
     /* sono na noite depois de treino contra as outras: só com 3 noites ou mais de cada lado */
     const g = [[], []]; l.forEach(x => { if (x.nota != null && x.d > ini) g[Corpo.resumoDia(BO.soma1(x.d, -1)).at.treinos.length ? 0 : 1].push(x.nota); });
-    return `<p class="ft"><span>Dieta fechada <b>${l.filter(x => x.fechou).length} de ${n}</b></span>${g.every(v => v.length > 2) ? `<span>Sono depois de treino <b>${n0(m(g[0]))}</b>, nos outros <b>${n0(m(g[1]))}</b></span>` : ''}</p>`;
+    return `<p class="ft"><span>Dieta fechada <b>${l.filter(x => x.fechou).length} de ${n}</b></span>${g.every(v => v.length > 2) ? `<span>Nota do sono: <b>${n0(m(g[0]))}</b> após treino, <b>${n0(m(g[1]))}</b> sem treino</span>` : ''}</p>`;
   }
   function card() {
     const n = +UI.s('mdN', 7); l = junta(n); if (sel != null && sel >= n) sel = null;
-    return cx('Meus dias', `<div class="tu${n > 20 ? ' m30' : ''}">${R.map((r, j) => { const Y = escala(r); return `<div class="ra g-${r.c}"><button data-f="ir" data-a="${r.pag}" data-md="r${j}">${rotulo(r)}</button><div class="pt_">${r.ref ? `<u style="top:${p(Y(r.ref))}%"><em>${r.rt}</em></u>` : ''}${tracos(r, Y)}<div data-md="p${j}">${pontos(r, Y)}</div></div></div>`; }).join('')}
+    return cx('Rotina diária', `<div class="tu${n > 20 ? ' m30' : ''}">${R.map((r, j) => { const Y = escala(r); return `<div class="ra g-${r.c}"><button data-f="ir" data-a="${r.pag}" data-md="r${j}">${rotulo(r)}</button><div class="pt_">${r.ref ? `<u style="top:${p(Y(r.ref))}%"><em>${r.rt}</em></u>` : ''}${tracos(r, Y)}<div data-md="p${j}">${pontos(r, Y)}</div></div></div>`; }).join('')}
       ${HAB.map((h, k) => `<div class="ra tre"><div data-md="h${k}">${nomeHab(h, k)}</div><div class="pt_">${l.map((x, i) => { const f = h[1](x); return f.length ? `<span class="ha${sel === i ? ' s' : ''}" data-i="${i}" style="left:${p(X(i))}%">${[...new Set(f)].map(q => IC[q]).join('')}</span>` : ''; }).join('')}</div></div>`).join('')}
       <div class="dd"><span></span><div data-md="x">${eixo()}</div></div><div class="cv"><span${sel == null ? ' hidden' : ''} style="left:${cur()}"></span></div></div>${rodape()}`,
-      { cls: 'w2 md', g: 'cor', ic: IC.pulso, sub: `<span data-md="s">${sub()}</span>`, dir: seg('mdN', [[7, '7 dias'], [14, '14'], [30, '30']], n, 'Quantos dias') });
+      { cls: 'w2 md', g: 'cor', ic: IC.pulso, q: 'Sono, passos e dieta em linha, atividades em ícones, nos mesmos dias.', sub: `<span data-md="s">${sub()}</span>`, dir: seg('mdN', [[7, '7 dias'], [14, '14'], [30, '30']], n, 'Quantos dias') });
   }
   const cur = () => `calc(12px + (100% - 24px) * ${(sel ?? 0) / (l.length - 1)})`;
 

@@ -12,6 +12,7 @@ const UI = (() => {
     along: I('<circle cx="8.6" cy="6" r="2.1"/><path d="M10.4 10l2.1 5M12.5 15L9 21M12.5 15l4 6M10.4 10c2-2.6 4.6-4.4 8.6-5M10.8 11.2L6.6 14"/>'),
     medit: I('<circle cx="12" cy="5" r="2.2"/><path d="M12 9.6c-3 0-4.4 2.4-5.6 6M12 9.6c3 0 4.4 2.4 5.6 6M12 9.6v5M4 19.6c3.2.6 5.4-.4 8-2.6 2.6 2.2 4.8 3.2 8 2.6"/>'),
     livro: I('<path d="M12 6.8C10.2 5.4 7.6 4.9 4 4.9v12.6c3.6 0 6.2.5 8 1.9 1.8-1.4 4.4-1.9 8-1.9V4.9c-3.6 0-6.2.5-8 1.9zM12 6.8v12.6"/>'),
+    nome: I('<path d="M4 7h16M4 12h10M4 17h7"/>'), valor: I('<path d="M5 19v-6M12 19V5M19 19v-9"/>'), tipo: I('<path d="M4 4.5h7l9 9-7 7-9-9z"/><path d="M8 8.500h.01"/>'), conta: I('<path d="M4 9.5L12 5l8 4.5zM6 10v7M10 10v7M14 10v7M18 10v7M4 19.500h16"/>'), saldo: I('<path d="M4 18l5.500-6 3.500 3.500L20 8"/>'), passo_: I('<path d="M12 19V5M6 11l6-6 6 6"/>'),
     mais: I('<path d="M12 5.5v13M5.5 12h13"/>'), menos: I('<path d="M5.5 12h13"/>'), fogo: I('<path d="M12 3.5c.5 3.5 5.5 5.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2-4.5.3 1.5 1 2.3 2 2.5C10.2 9.5 10.5 6 12 3.5z"/>'),
   };
 
@@ -19,7 +20,7 @@ const UI = (() => {
   const f2 = v => (Math.abs(+v || 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const sn = (v, s) => v < 0 ? '−' : s && v > 0 ? '+' : '';
   const rs = (v, s) => { const [a, c] = f2(v).split(','); return `<span class="rs">${sn(v, s)}<i>R$</i> ${a}<small>,${c}</small></span>`; };
-  const rt = (v, s) => sn(v, s) + 'R$ ' + f2(v);
+  const rt = (v, s) => sn(v, s) + 'R$\u00a0' + f2(v);
   const mil = v => (v < 0 ? '−' : '') + 'R$ ' + Math.round(Math.abs(v)).toLocaleString('pt-BR');
   const n0 = v => Math.round(+v || 0).toLocaleString('pt-BR'), n1 = v => (Math.round((+v || 0) * 10) / 10).toLocaleString('pt-BR');
   const curto = v => { const a = Math.abs(v), f = (x, d) => x.toLocaleString('pt-BR', { maximumFractionDigits: d }); return a >= 1e6 ? f(v / 1e6, 2) + ' mi' : a >= 1e4 ? f(v / 1e3, 0) + ' mil' : a >= 1e3 ? f(v / 1e3, 1) + ' mil' : String(Math.round(v)); };
@@ -27,7 +28,8 @@ const UI = (() => {
   const pl = (n, um, mais) => `${n0(n)} ${n === 1 ? um : mais}`;
   const cel = () => innerWidth < 900;
 
-  /* escolhas e ações */
+  /* escolhas e ações. Linha de tabela também responde ao Enter */
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('tr[data-f]')) e.target.click(); });
   const S = {}, F = {};
   const s = (k, d) => S[k] ?? d;
   const faz = (n, fn) => { F[n] = fn; };
@@ -46,9 +48,9 @@ const UI = (() => {
   /* chamada da página: a frase que resume tudo, e o apoio */
   const hl = (t, sub, dir = '') => `<header class="hl"><div><h2>${t}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${dir}</header>`;
   /* caixa. f/a: o que o clique na caixa inteira faz */
-  const cx = (t, corpo, { ic = '', sub = '', dir = '', cls = '', f = '', a = '', g = '' } = {}) => `<section class="cx ${cls} ${g ? 'g-' + g : ''}${f ? ' cl' : ''}"${f ? ` data-f="${f}" data-a="${esc(a)}"` : ''}><header>${ic ? `<i class="ic">${ic}</i>` : ''}<h3>${t}${sub ? `<small>${sub}</small>` : ''}</h3>${dir}${f ? `<button class="xp" data-f="${f}" data-a="${esc(a)}" aria-label="Abrir ${esc(String(t).replace(/<[^>]+>/g, ''))}">${IC.abre}</button>` : ''}</header>${corpo}</section>`;
+  const cx = (t, corpo, { ic = '', sub = '', dir = '', cls = '', f = '', a = '', g = '', q = '' } = {}) => `<section class="cx ${cls} ${g ? 'g-' + g : ''}${f ? ' cl' : ''}"${f ? ` data-f="${f}" data-a="${esc(a)}"` : ''}><header>${ic ? `<i class="ic">${ic}</i>` : ''}<h3>${t}${q ? info(q) : ''}${sub ? `<small>${sub}</small>` : ''}</h3>${dir}${f ? `<button class="xp" data-f="${f}" data-a="${esc(a)}" aria-label="Abrir ${esc(String(t).replace(/<[^>]+>/g, ''))}">${IC.abre}</button>` : ''}</header>${corpo}</section>`;
   const seg = (k, ops, v, rot = '') => `<div class="sg" role="group"${rot ? ` aria-label="${rot}"` : ''}>${ops.map(([o, n, q]) => `<button data-s="${k}:${o}" aria-pressed="${String(o) === String(v)}">${n}${q != null ? `<em>${q}</em>` : ''}</button>`).join('')}</div>`;
-  const kpis = l => `<div class="kp n${l.length}">${l.map(([n, v, sub, x]) => { const t = x && x.f ? 'button' : 'div'; return `<${t} class="${x && x.cls || ''}"${x && x.f ? ` data-f="${x.f}" data-a="${esc(x.a)}"` : ''}><span>${n}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</${t}>`; }).join('')}</div>`;
+  const kpis = (l, cls = '') => `<div class="kp n${l.length} ${cls}">${l.map(([n, v, sub, x]) => { const t = x && x.f ? 'button' : 'div'; return `<${t} class="${x && x.cls || ''}"${x && x.f ? ` data-f="${x.f}" data-a="${esc(x.a)}"` : ''}><span>${n}${x && x.q ? info(x.q) : ''}</span>${x && x.s ? `<div class="vl"><b>${v}</b>${x.s}</div>` : `<b>${v}</b>`}${x && x.d || ''}${sub ? `<small>${sub}</small>` : ''}</${t}>`; }).join('')}</div>`;
   const prog = (p, cls = '') => `<span class="pg ${cls}"><i style="width:${Math.max(0, Math.min(100, p * 100)).toFixed(1)}%"></i></span>`;
   const anel = (p, v, sub = '', cls = '') => { const c = 2 * Math.PI * 42; return `<div class="an ${cls}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42"/>${p > 0 ? `<circle class="v" cx="50" cy="50" r="42" stroke-dasharray="${(c * Math.min(1, p)).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>` : ''}</svg><div><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`; };
   const ck = (on, f, a, rot) => `<button class="ck" data-f="${f}" data-a="${esc(a)}" aria-pressed="${!!on}" aria-label="${on ? 'Desmarcar' : 'Marcar'} ${esc(rot)}">${IC.ok}</button>`;
@@ -57,20 +59,55 @@ const UI = (() => {
   const li = (esq, t, sub, dir, { f = '', a = '', cls = '' } = {}) => { const m = `<span class="tx_">${t}${sub ? `<small>${sub}</small>` : ''}</span>${dir ? `<em>${dir}</em>` : ''}`; return `<li class="${cls}">${esq || ''}${f ? `<button class="ro" data-f="${f}" data-a="${esc(a)}">${m}</button>` : m}</li>`; };
   const ls = l => `<ul class="ls">${l.join('')}</ul>`;
   /* barras deitadas: [{n, sub, v: texto, p: 0 a 1, de: início 0 a 1, cls, f, a, fx: [de, até], t: traço}] */
-  const hb = l => `<div class="hb">${l.map(x => { const T = x.f ? 'button' : 'div'; return `<${T} class="${x.cls || ''}"${x.f ? ` data-f="${x.f}" data-a="${esc(x.a)}"` : ''}><span>${x.n}${x.sub ? ` <small>${x.sub}</small>` : ''}</span><span>${x.v}</span><span class="tr_">${x.fx ? `<u style="left:${(x.fx[0] * 100).toFixed(1)}%;width:${((x.fx[1] - x.fx[0]) * 100).toFixed(1)}%"></u>` : ''}<i style="left:${((x.de || 0) * 100).toFixed(1)}%;width:${Math.max(0, Math.min(1 - (x.de || 0), x.p) * 100).toFixed(1)}%"></i>${x.t != null ? `<s style="left:${(x.t * 100).toFixed(1)}%"></s>` : ''}</span></${T}>`; }).join('')}</div>`;
+  const hb = l => `<div class="hbw"><div class="hb">${l.map(x => { const T = x.f ? 'button' : 'div'; return `<${T} class="${x.cls || ''}"${x.f ? ` data-f="${x.f}" data-a="${esc(x.a)}"` : ''}><span>${x.n}${x.sub ? ` <small>${x.sub}</small>` : ''}</span><span>${x.v}</span><span class="tr_">${x.fx ? `<u style="left:${(x.fx[0] * 100).toFixed(1)}%;width:${((x.fx[1] - x.fx[0]) * 100).toFixed(1)}%"></u>` : ''}<i style="left:${((x.de || 0) * 100).toFixed(1)}%;width:${Math.max(0, Math.min(1 - (x.de || 0), x.p) * 100).toFixed(1)}%"></i>${x.t != null ? `<s style="left:${(x.t * 100).toFixed(1)}%"></s>` : ''}</span></${T}>`; }).join('')}</div></div>`;
   /* uma faixa dividida em partes: [{n, v, t: valor escrito}], do tom cheio pro claro */
-  const TOM = ['100%', '70%', '46%', '26%'];
-  const faixa = l => { const m = l.map((x, i) => ({ ...x, k: TOM[i % 4] })).filter(x => x.v > 0); return `<div class="fx1">${m.map(x => `<i style="flex:${x.v} 0 0;--k:${x.k}" data-dica="${esc(x.n + '|' + x.t)}"></i>`).join('')}</div><div class="lg">${m.map(x => `<span><i style="--k:${x.k}"></i>${x.n} <b>${x.t}</b></span>`).join('')}</div>`; };
+  const TOM = ['100%', '64%', '40%', '22%'], tons = l => l.map((x, i) => ({ ...x, k: x.k || TOM[i % 4] })).filter(x => x.v > 0);
+  const faixa = l => { const m = tons(l); return `<div class="fx1">${m.map(x => `<i style="flex:${x.v} 0 0;--k:${x.k}" data-dica="${esc(x.n + '|' + (x.d || x.t))}"></i>`).join('')}</div><div class="nf">${m.map(x => `<div><span><i style="--k:${x.k}"></i>${x.n}</span><b>${x.t}</b></div>`).join('')}</div>`; };
+  const leg = l => `<div class="lg">${l.map(([n, k]) => `<span><i style="--k:${k}"></i>${n}</span>`).join('')}</div>`;
+  /* rosca: [{n, v, t}] do tom cheio pro claro, com o total no meio */
+  function rosca(l, big, sub) {
+    const m = tons(l), T = m.reduce((a, x) => a + x.v, 0) || 1, C = 2 * Math.PI * 62, cor = x => `color-mix(in srgb,var(--c) ${x.k},var(--card))`; let at = 0;
+    return `<div class="ros"><svg viewBox="0 0 160 160" role="img" aria-label="${esc(m.map(x => x.n + ': ' + x.t).join('. '))}">${m.map(x => { const q = x.v / T * C, L = Math.max(1, q - (m.length > 1 ? 2.5 : 0)), r = `<circle cx="80" cy="80" r="62" style="stroke:${cor(x)}" stroke-dasharray="${L.toFixed(2)} ${(C - L).toFixed(2)}" stroke-dashoffset="${(-at).toFixed(2)}" data-dica="${esc(x.n + '|' + x.t)}"/>`; at += q; return r; }).join('')}<text x="80" y="82"${String(big).length > 9 ? ` style="font-size:${Math.max(11, Math.floor(165 / String(big).length))}px"` : ''}>${big}</text><text class="s" x="80" y="100">${sub}</text></svg><ul>${m.map(x => `<li><i style="background:${cor(x)}"></i><span>${x.n}</span><b>${Math.round(x.v / T * 100)}%</b><small>${x.t}</small></li>`).join('')}</ul></div>`;
+  }
+  /* melhor ou pior que antes. menos: quanto menor, melhor; neutro: sem cor */
+  function delta(a, b, { menos, neutro, f, com = 'que antes' } = {}) {
+    if (a == null || b == null || !b && !f) return '';
+    const d = a - b, t = f ? f(Math.abs(d)) : Math.round(Math.abs(d) / Math.abs(b) * 100) + '%';
+    if (Math.abs(d) < 1e-9 || /^0( |%|$)/.test(t)) return `<span class="dt"><b style="all:unset">Igual</b></span>`;
+    return `<span class="dt ${neutro ? '' : d < 0 === !!menos ? 'up' : 'dn_'}"><i class="${d > 0 ? '' : 'f'}" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 9 9 3M4.500 3H9v4.500"/></svg></i>${t}<small>${d > 0 ? 'a mais' : 'a menos'} ${com}</small></span>`;
+  }
+  function mini(v) {
+    const ok = v.filter(x => x != null); if (ok.length < 3) return '';
+    const mx = Math.max(...ok), mn = Math.min(...ok), p = v.map((x, i) => x == null ? null : [2 + i * 60 / (v.length - 1), 19 - (mx === mn ? .5 : (x - mn) / (mx - mn)) * 16]).filter(Boolean), e = p[p.length - 1];
+    return `<svg class="sp_" viewBox="0 0 64 22" aria-hidden="true"><polyline points="${p.map(q => q.map(n => n.toFixed(1)).join()).join(' ')}"/><circle cx="${e[0]}" cy="${e[1].toFixed(1)}" r="2.6"/></svg>`;
+  }
+  /* quadradinho com as iniciais, a cor sai do nome */
+  const info = t => `<span class="qi" tabindex="0" role="note" aria-label="${esc(t)}" data-dica="${esc(t)}">?</span>`;
+  /* nota de 0 a 100 no quadrado: verde, amarelo ou vermelho */
+  const nota = (v, b = 80, m = 60) => `<span class="nota_ ${v >= b ? '' : v >= m ? 'm' : 'r'}">${v}</span>`;
+  /* tabela do Mac: cols [[título, ícone, classe]], linhas [{c: células, f, a, cls}] */
+  const tabela = (cols, lin) => `<div class="tx"><table><thead><tr>${cols.map(([t, i, c]) => `<th class="${c || ''}"><span>${i || ''}${t}</span></th>`).join('')}</tr></thead><tbody>${lin.map(r => `<tr class="${r.cls || ''}"${r.f ? ` data-f="${r.f}" data-a="${esc(r.a)}" tabindex="0"` : ''}>${r.c.map((x, k) => `<td class="${cols[k][2] || ''}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const vz = t => `<p class="vz">${t}</p>`;
 
   /* barras: [{l: rótulo, v, t: dica, on, f, a, cls}]. Aceita valor negativo; meta e faixa são linhas de referência */
-  function barras(l, { alt = 150, val = 'todos', fmt = curto, meta = null, faixa = null, dens = 1, min = null, max = 0 } = {}) {
-    const vs = l.map(x => x.v ?? 0), base = min ?? 0, mx = Math.max(...vs, meta ?? -Infinity, faixa ? faixa[1] : -Infinity, max, base + 1e-9), mn = Math.min(...vs.filter((_, i) => l[i].v != null), base), am = mx - mn || 1;
-    const y = v => (v - mn) / am * 100, z = y(Math.max(base, mn));
-    return `<div class="bs${l.length > 20 ? ' mt' : ''}" style="--h:${alt}px">${faixa ? `<u class="fx_" style="bottom:calc(20px + ${y(faixa[0]) / 100} * var(--h));height:calc(${(y(faixa[1]) - y(faixa[0])) / 100} * var(--h))"></u>` : ''}${meta != null ? `<u style="bottom:calc(20px + ${y(meta) / 100} * var(--h))"></u>` : ''}${l.map((x, i) => {
-      const v = x.v, h = v == null ? 0 : Math.max(1.5, Math.abs(y(v) - z)), b = v == null ? 0 : v < base ? y(v) : z, T = x.f ? 'button' : 'div', topo = v == null ? 0 : Math.max(y(v), z);
-      return `<${T} class="${x.on ? 'on ' : ''}${x.cls || ''}${v < base ? ' ng' : ''}"${x.f ? ` data-f="${x.f}" data-a="${esc(x.a)}" aria-label="${esc((x.t || x.l).replace('|', ': '))}"` : ''} data-dica="${esc(x.t || x.l + '|' + fmt(v))}"><span class="tr">${v != null && (val === 'todos' || val === 'on' && x.on) ? `<em class="${x.on || l.length < 8 ? '' : 'so-mac'}" style="bottom:${topo.toFixed(1)}%">${fmt(v)}</em>` : ''}<i style="bottom:${b.toFixed(1)}%;height:${h.toFixed(1)}%"></i></span><small>${i % dens && !x.on ? '' : x.l}</small></${T}>`;
-    }).join('')}</div>`;
+  /* x.p: partes empilhadas [{v, k: tom}]; x.g: par lado a lado [a, b]. eixo: linhas com valor à esquerda; metaT: nome da linha de meta */
+  function barras(l, { alt = 150, val = 'todos', fmt = curto, meta = null, metaT = '', faixa = null, dens = 1, min = null, max = 0, eixo = alt >= 130, larg = 430 } = {}) {
+    if (l.some(x => Math.abs(x.v ?? 0) >= 1e5)) fmt = curto;
+    /* número em cima de todas as colunas só quando cabe; senão, no escolhido e no maior */
+    const cabe = Math.max(...l.map(x => x.v == null ? 0 : String(fmt(x.v)).length)) * 6.6 <= (cel() ? 270 : innerWidth < 1180 ? larg * .74 : larg) / l.length, topoI = l.reduce((a, x, i) => (x.v ?? -Infinity) > (l[a].v ?? -Infinity) ? i : a, 0), vz_ = (i, k) => l[i + k] ? l[i + k].v ?? -Infinity : -Infinity;
+    const livre = i => vz_(i, -1) <= l[i].v && vz_(i, 1) <= l[i].v, onI = l.findIndex(x => x.on);
+    const mostra = (x, i) => cabe ? val === 'todos' || x.on : x.on ? livre(i) : val === 'todos' && i === topoI && !(Math.abs(i - onI) < 3 && onI >= 0 && livre(onI));
+    const vs = l.map(x => x.g ? Math.max(...x.g) : x.v ?? 0), base = min ?? 0; let mx = Math.max(...vs, meta ?? -Infinity, faixa ? faixa[1] : -Infinity, max, l.some(x => x.v) ? base + 1e-9 : base + 1), mn = Math.min(...vs.filter((_, i) => l[i].v != null), base), grade = '';
+    const st = passo(mx - mn || 1, 4);
+    if (eixo) { mx = max && mx === max ? max : Math.ceil(mx / st - 1e-9) * st; if (mn < base) mn = Math.floor(mn / st) * st; }
+    const am = mx - mn || 1, y = v => (v - mn) / am * 100, z = y(Math.max(base, mn));
+    if (eixo) for (let t = Math.ceil(mn / st - 1e-9) * st; t <= (l.some(x => x.v) ? mx + st / 1e3 : base); t += st) grade += `<span class="gl_${Math.abs(t - base) < st / 1e3 ? ' z' : ''}" style="bottom:calc(20px + ${y(t) / 100} * var(--h))"><span>${fmt(Math.abs(t) < st / 1e3 ? 0 : t)}</span></span>`;
+    return `<div class="bw${eixo ? ' ei' : ''}${metaT ? ' mm' : ''}"><div class="bs${l.length > 20 ? ' mt' : ''}" style="--h:${alt}px">${grade}${faixa ? `<u class="fx_" style="bottom:calc(20px + ${y(faixa[0]) / 100} * var(--h));height:calc(${(y(faixa[1]) - y(faixa[0])) / 100} * var(--h))"></u>` : ''}${meta != null ? `<u style="bottom:calc(20px + ${y(meta) / 100} * var(--h))">${metaT ? `<b><small>${metaT}</small>${fmt(meta)}</b>` : ''}</u>` : ''}${l.map((x, i) => {
+      const v = x.v, h = v == null ? 0 : Math.max(v === base ? 0 : 1.5, Math.abs(y(v) - z)), b = v == null ? 0 : v < base ? y(v) : z, T = x.f ? 'button' : 'div', topo = v == null ? 0 : Math.max(x.g ? y(Math.max(...x.g)) : y(v), z), B = (c, b, h, e = '') => `<i class="${c}" style="bottom:${b.toFixed(1)}%;height:${h};${e}"></i>`;
+      let ac = z; const ps = (x.p || []).filter(q => q.v > 0);
+      const corpo = v == null ? '' : x.g ? x.g.map((q, k) => q > 0 ? B('g' + (k + 1), z, (y(q) - z).toFixed(1) + '%') : '').join('') : ps.length ? ps.map((q, k) => { const a = y(q.v) - y(0), r = B('sg_' + (k === ps.length - 1 ? ' tp' : ''), ac, `calc(${a.toFixed(2)}% - ${k === ps.length - 1 ? 0 : 2}px)`, `--k:${q.k}`); ac += a; return r; }).join('') : B('', b, h.toFixed(1) + '%');
+      return `<${T} class="${x.on ? 'on ' : ''}${x.cls || ''}${v == null ? ' oc' : ''}${v < base ? ' ng' : ''}"${x.f ? ` data-f="${x.f}" data-a="${esc(x.a)}" aria-label="${esc((x.t || x.l).replace(/[|~]/g, ': '))}"` : ''} data-dica="${esc(x.t || x.l + '|' + fmt(v))}"><span class="tr">${v != null && !x.g && v !== 0 && mostra(x, i) ? `<em style="bottom:${topo.toFixed(1)}%">${fmt(v)}</em>` : ''}${corpo}</span><small>${i % dens && !x.on ? '' : x.l}</small></${T}>`;
+    }).join('')}</div></div>`;
   }
 
   /* linha: séries sobre o mesmo eixo. xs: posição de 0 a 1 de cada ponto; dica(i): texto do ponto */
@@ -111,7 +148,7 @@ const UI = (() => {
       return mostra(o.dica(k), q.left + o.xs[k] * q.width, q.top + 8);
     }
     const b = e.target.closest?.('[data-dica]');
-    if (b) { const q = (b.querySelector('.tr>i') || b).getBoundingClientRect(), [a, ...r] = b.dataset.dica.split('|'); return mostra(`${esc(a)}${r.map(x => `<b>${esc(x)}</b>`).join('')}`, q.left + q.width / 2, q.top); }
+    if (b) { const q = (b.querySelector('.tr>i') || b).getBoundingClientRect(), [a, ...r] = b.dataset.dica.split('|'); return mostra(`${esc(a)}${r.map(x => x.includes('~') ? d2([x.split('~').map(esc)]) : `<b>${esc(x)}</b>`).join('')}`, q.left + q.width / 2, q.top); }
     some();
   }
   addEventListener('pointermove', passa, { passive: true }); addEventListener('pointerdown', passa, { passive: true }); addEventListener('scroll', some, { passive: true, capture: true });
@@ -141,5 +178,5 @@ const UI = (() => {
 
   /* tabela de duas colunas dentro da dica */
   const d2 = l => l.map(([n, v]) => `<span class="d2">${n}<b>${v}</b></span>`).join('');
-  return { d2, $, esc, I, IC, f2, rs, rt, mil, n0, n1, curto, hm, pl, cel, s, S, faz, refaz, hl, cx, seg, kpis, prog, anel, ck, lk, li, ls, hb, faixa, vz, barras, linha, abre, fecha, volta, atualiza, monta: () => J && monta(), digitando, aberta: () => jan.open };
+  return { rosca, delta, mini, info, nota, tabela, leg, TOM, d2, $, esc, I, IC, f2, rs, rt, mil, n0, n1, curto, hm, pl, cel, s, S, faz, refaz, hl, cx, seg, kpis, prog, anel, ck, lk, li, ls, hb, faixa, vz, barras, linha, abre, fecha, volta, atualiza, monta: () => J && monta(), digitando, aberta: () => jan.open };
 })();

@@ -36,7 +36,7 @@ const App = (() => {
   const selo = p => `<em data-selo="${p}">${selos[p] || ''}</em>`;
   const link = p => `<a href="#${p}" data-p="${p}" class="g-${cor(p)}">${PAGS[p].i}<span>${PAGS[p].n}</span>${p === 'rewards' ? selo(p) : ''}</a>`;
   $('lado').innerHTML = `<a class="marca" href="#inicio" aria-label="Início">${AM}</a>${link('inicio')}`
-    + ['dinheiro', 'futuro', 'corpo'].map(g => `<h2>${GRUPOS[g][0]}</h2>${doGrupo(g).map(link).join('')}`).join('') + `<div class="pe">${link('ajustes')}</div>`;
+    + ['dinheiro', 'futuro', 'corpo'].map(g => `<h2>${GRUPOS[g][0]}</h2>${doGrupo(g).map(link).join('')}`).join('') + `<div class="pe">${link('ajustes')}<div class="ver_" role="group" aria-label="Claro ou escuro"></div></div>`;
   $('baixo').innerHTML = Object.entries(GRUPOS).map(([g, [n, c]]) =>
     `<a href="#${ultima[g] || g}" data-g="${g}" class="g-${c}">${IG[g] || PAGS[g].i}<span>${n}</span>${g === 'corpo' ? selo('rewards') : ''}</a>`).join('');
 
@@ -80,11 +80,11 @@ const App = (() => {
   const mac = matchMedia('(min-width:900px)'), poeNovo = () => mac.matches ? $('lado').querySelector('.marca').after($('novo')) : $('topo').querySelector('.tl').append($('novo'));
   mac.addEventListener('change', poeNovo); poeNovo();
   const NOVO = [
-    ['tx', 'din', PAGS.transacoes.i, 'Gasto ou receita', 'vai pra Transações'],
-    ['compra', 'din', PAGS.cartoes.i, 'Compra no cartão', 'soma na fatura'],
-    ['ref', 'cor', PAGS.hoje.i, 'Refeição', 'marca as de hoje'],
-    ['treino', 'cor', PAGS.treino.i, 'Treino', 'marca o de hoje, com o tipo'],
-    ['peso', 'cor', PAGS.medidas.i, 'Peso', 'o de hoje, em kg'],
+    ['tx', 'din', PAGS.transacoes.i, 'Gasto ou receita', 'lançamento em Transações'],
+    ['compra', 'din', PAGS.cartoes.i, 'Compra no cartão', 'lançamento na fatura'],
+    ['ref', 'cor', PAGS.hoje.i, 'Refeição', 'registro de hoje'],
+    ['treino', 'cor', PAGS.treino.i, 'Treino', 'registro de hoje, com o tipo'],
+    ['peso', 'cor', PAGS.medidas.i, 'Peso', 'registro de hoje, em kg'],
   ];
   $('menu').innerHTML = NOVO.map(([k, c, i, t, s]) => `<button role="menuitem" data-novo="${k}" class="g-${c}">${i}<span>${t}<small>${s}</small></span></button>`).join('');
   const menu = v => { $('menu').hidden = !v; $('novo').setAttribute('aria-expanded', v); };
@@ -103,18 +103,26 @@ const App = (() => {
   const espera = '<section class="cx"><p class="vz">Carregando…</p></section>';
   function inicio() {
     const c = Corpo.pronto(), r = Relogio.pronto();
-    return `${c ? Corpo.chamada() : ''}${Avisos.barra()}${Office.aviso()}${Relogio.parado()}<div class="gd"><div class="duo">${Carteira.pronto() ? Carteira.cards() : espera}</div>
+    return `${c ? Corpo.chamada() : ''}${Avisos.barra()}${Office.aviso()}${Relogio.parado()}<div class="gd">${Carteira.pronto() ? Carteira.cards() : espera}
       ${c ? Corpo.cardHoje() : espera}${c && r ? MeusDias.card() : espera}</div>`;
   }
 
   /* ── Ajustes ── */
+  /* tema: a cor do menu e do botão principal; o escuro é um só pros três */
+  const LOOKS = [['aurora', 'Aurora', '#efe6fd,#e4e8fe 48%,#dceefc'], ['lavanda', 'Lavanda', '#eae7fb,#ddd8f6'], ['areia', 'Areia', '#fbf6ec,#f7ece0 52%,#f3e2df']], LK = 'lifeos.look', look = () => { try { return localStorage.getItem(LK) || 'aurora'; } catch (e) { return 'aurora'; } };
+  document.documentElement.dataset.look = look();
+  UI.faz('look', v => { try { localStorage.setItem(LK, v); } catch (e) {} document.documentElement.dataset.look = v; agora(); });
   const TK = 'maia.tema', tema = () => { try { return localStorage.getItem(TK) || 'auto'; } catch (e) { return 'auto'; } };
+  const chave = () => { document.querySelector('.ver_').innerHTML = [['light', 'Claro'], ['dark', 'Escuro'], ['auto', 'Auto']].map(([v, n]) => `<button data-f="tema" data-a="${v}" aria-pressed="${v === tema()}">${n}</button>`).join(''); };
+  chave();
   function ajustes() {
-    return `<div class="gd">${UI.cx('Tema', `<div class="tseg" style="margin:0 0 8px">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => `<button data-f="tema" data-a="${v}" class="${v === tema() ? 'is-active' : ''}" aria-pressed="${v === tema()}">${n}</button>`).join('')}</div><p class="nota">No automático, segue o tema do aparelho.</p>`)}
+    return `<div class="gd">${UI.cx('Cor do app', `<div class="tms">${LOOKS.map(([k, n, c]) => `<button data-f="look" data-a="${k}" aria-pressed="${k === look()}"><i style="background:linear-gradient(180deg,${c})"></i>${n}</button>`).join('')}</div>`, { q: 'Muda o menu e o botão principal. O tema escuro é o mesmo nas três cores.' })}${UI.cx('Tema', `<div class="tseg" style="margin:0 0 8px">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => `<button data-f="tema" data-a="${v}" class="${v === tema() ? 'is-active' : ''}" aria-pressed="${v === tema()}">${n}</button>`).join('')}</div><p class="nota">Automático: segue o tema do aparelho.</p>`)}
       ${UI.cx('Login', UI.ls([UI.li('', esc(Login.email), '', '<button class="btn perigo" data-f="sair">Sair</button>')]))}
       ${Avisos.ajuste()}${Relogio.ajuste()}</div>`;
   }
-  UI.faz('tema', v => { if (v === 'auto') { localStorage.removeItem(TK); delete document.documentElement.dataset.theme; } else { localStorage.setItem(TK, v); document.documentElement.dataset.theme = v; } agora(); });
+  UI.faz('tema', v => { if (v === 'auto') { localStorage.removeItem(TK); delete document.documentElement.dataset.theme; } else { localStorage.setItem(TK, v); document.documentElement.dataset.theme = v; } chave(); agora(); });
+  /* tabela no Mac, lista no iPhone: refaz quando a largura cruza a linha */
+  mac.addEventListener('change', () => pinta());
   UI.faz('sair', async () => { await Login.sai(); location.reload(); });
 
   /* ── selo de troféu novo, no menu ── */

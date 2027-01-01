@@ -112,7 +112,7 @@ const QUANDO={mensal:i=>'dia '+(+i.dia),anual:i=>'todo '+MESL[(+i.mes||1)-1],par
 const pe=(col,id)=>`<p class="erro tudo"></p><div class="fa">${id?`<button type="button" class="btn perigo" data-f="apaga" data-a="${esc(col+'/'+id)}">${del===col+'/'+id?'Confirmar exclusão':'Excluir'}</button>`:''}<i></i><button class="btn cheio">Salvar</button></div>`;
 function janItem(id,t,volta){
   del=null;const it=itens.find(x=>x.id===id),tp=it?it.tipo:t;
-  UI.abre({g:'din',volta,t:it?it.nome:'Novo no cartão',s:TIP[tp].toLowerCase(),h:()=>`<form class="fo" data-col="itens" data-t="${tp}"${it?` data-id="${esc(id)}"`:''}>${campos(tp,it)}${pe('itens',it&&id)}</form>`});
+  UI.abre({g:'din',volta,t:it?it.nome:'Novo item do cartão',s:TIP[tp].toLowerCase(),h:()=>`<form class="fo" data-col="itens" data-t="${tp}"${it?` data-id="${esc(id)}"`:''}>${campos(tp,it)}${pe('itens',it&&id)}</form>`});
 }
 function janFixo(id){
   del=null;const f=fixos.find(x=>x.id===id);
@@ -120,9 +120,9 @@ function janFixo(id){
 }
 /* tudo que está cadastrado no cartão, por tipo */
 function janCad(){
-  UI.abre({g:'din',t:'Cadastro do cartão',s:'o que cai sozinho na fatura de cada mês',h:()=>{
+  UI.abre({g:'din',t:'Cadastro do cartão',s:'itens recorrentes e parcelados da fatura',h:()=>{
     const t=UI.s('cad','mensal'),l=itens.filter(i=>i.tipo===t).sort((a,b)=>ordem[t](a)-ordem[t](b)||String(a.nome).localeCompare(b.nome));
-    return seg('cad',Object.entries(TIP).map(([k,n])=>[k,n,itens.filter(i=>i.tipo===k).length]),t,'Tipo')+`<div style="height:8px"></div>`+(l.length?ls(l.map(i=>li('',esc(i.nome),QUANDO[t](i),rs(i.valor),{f:'itemCad',a:i.id}))):UI.vz('Nenhum ainda.'))+(t==='mensal'||t==='anual'?`<p class="ft"><span>Total por ${t==='mensal'?'mês':'ano'}</span><b>${rs(somaV(l))}</b></p>`:'')},
+    return seg('cad',Object.entries(TIP).map(([k,n])=>[k,n,itens.filter(i=>i.tipo===k).length]),t,'Tipo')+`<div style="height:8px"></div>`+(l.length?ls(l.map(i=>li('',esc(i.nome),QUANDO[t](i),rs(i.valor),{f:'itemCad',a:i.id}))):UI.vz('Nenhum item cadastrado.'))+(t==='mensal'||t==='anual'?`<p class="ft"><span>Total por ${t==='mensal'?'mês':'ano'}</span><b>${rs(somaV(l))}</b></p>`:'')},
     pe:()=>`<button class="btn cheio" data-f="itemNovo">Adicionar</button>`});
 }
 
@@ -132,15 +132,16 @@ const NUM=v=>UI.cel()?curto(v):Math.round(v).toLocaleString('pt-BR');
 /* ── Cartões ── */
 function vCartoes(){
   const k=K(),tp=UI.s('cT','tudo'),passa=x=>tp==='tudo'||x.it.tipo===tp,l=doMes(ano,sel),tot=soma(l),antes=totDe(k-1),dd=tot-antes;
-  const ms=MES.map((_,m)=>{const x=doMes(ano,m);return{m,v:soma(x.filter(passa)),t:soma(x)}}),anoT=ms.reduce((a,r)=>a+r.v,0);
+  const ms=MES.map((_,m)=>{const x=doMes(ano,m);return{m,v:soma(x.filter(passa)),t:soma(x),p:tp==='tudo'?Object.keys(TIP).map((t,i)=>({n:TIP[t],v:soma(x.filter(y=>y.it.tipo===t)),k:UI.TOM[i]})):null}}),anoT=ms.reduce((a,r)=>a+r.v,0);
   const vis=l.filter(passa).sort((a,b)=>b.v-a.v),n=UI.s('cV','')==='1'?99:9;
   const SUB={mensal:x=>'todo dia '+(+x.it.dia),anual:()=>'uma vez por ano',parcela:x=>'parcela '+x.k.replace('/',' de '),avulso:()=>'só neste mês'};
   /* parcelas em andamento, da que acaba antes pra que acaba depois */
   const agora=PY*12+PM,par=itens.filter(i=>i.tipo==='parcela'&&ym(i.fim)>=agora).sort((a,b)=>ym(a.fim)-ym(b.fim)).map(i=>{const q=ym(i.fim)-ym(i.inicio)+1,f=Math.max(0,Math.min(q,agora-ym(i.inicio)));return{i,q,f}});
-  return hl(`Fatura de ${MESL[sel]}${anoSe(k)}: ${rs(tot)}`,Math.abs(dd)<.005?`Igual à de ${MESL[(k-1)%12]}.`:`${rt(Math.abs(dd))} a ${dd>0?'mais':'menos'} que a de ${MESL[(k-1)%12]}.`,`<div class="dr"><button class="btn" data-f="cadastro">Cadastro</button><button class="btn" data-f="compra">Nova compra</button></div>`)+aviso()+`<div class="gd">
-  ${cx('Fatura mês a mês em '+ano,UI.barras(ms.map(r=>({l:MES[r.m],v:r.v,on:r.m===sel,f:'fatMes',a:r.m,t:`${CAP(MESL[r.m])}|${rt(r.v)}`})),{alt:160,fmt:NUM})+`<p class="ft" style="margin-top:12px"><span>No ano <b>${rt(anoT)}</b></span><span>Média <b>${rt(anoT/12)}</b> por mês</span></p>`,{cls:'w3',sub:'clica no mês pra trocar a fatura',dir:seg('cT',[['tudo','Tudo'],...Object.entries(TIP)],tp,'Tipo de gasto')})}
-  ${cx(`O que cai em ${MESL[sel]}`,(l.length?UI.faixa(Object.keys(TIP).map(t=>({n:TIP[t],v:soma(l.filter(x=>x.it.tipo===t)),t:rt(soma(l.filter(x=>x.it.tipo===t)))})))+'<div style="height:8px"></div>':'')+(vis.length?ls(vis.slice(0,n).map(x=>li('',esc(x.it.nome),SUB[x.it.tipo](x),rs(x.v),{f:'item',a:x.it.id}))):UI.vz(ok?'Nada cai neste mês.':'Carregando…'))+(vis.length>9?`<p class="ft">${`<button class="lk" data-s="cV:${n===9?1:''}">${n===9?'Ver os '+vis.length:'Ver menos'}</button>`}</p>`:''),{cls:'w2',sub:'clica pra editar',dir:`<span class="tg">${UI.pl(vis.length,'item','itens')}</span>`})}
-  ${cx('Parcelas acabando',par.length?hb(par.map(({i,q,f})=>({n:esc(i.nome),sub:`${f} de ${q} pagas`,v:'até '+ymTxt(ym(i.fim)),p:f/q,f:'item',a:i.id})))+`<p class="ft" style="margin-top:14px"><span>Quando ${par.length>1?'todas acabarem':'acabar'}, sobram mais <b>${rt(par.reduce((a,x)=>a+(+x.i.valor||0),0))}</b> por mês</span></p>`:UI.vz('Nenhuma parcela em aberto.'),{cls:'st',sub:'a próxima a sair da fatura vem primeiro'})}</div>`;
+  return hl(`Fatura de ${MESL[sel]}${anoSe(k)}: ${rs(tot)}`,Math.abs(dd)<.005?`Igual à de ${MESL[(k-1)%12]}.`:`${UI.delta(tot,antes,{menos:1,com:'que '+MESL[(k-1)%12]})}(${rt(Math.abs(dd))})`,`<div class="dr"><button class="btn" data-f="cadastro">Cadastro</button><button class="btn" data-f="compra">Nova compra</button></div>`)+aviso()+`<div class="gd">
+  ${cx('Fatura mensal em '+ano,UI.barras(ms.map(r=>({l:MES[r.m],v:r.v,p:r.p,on:r.m===sel,f:'fatMes',a:r.m,t:`${CAP(MESL[r.m])}|${rt(r.v)}${(r.p||[]).filter(q=>q.v).map(q=>`|${q.n}~${rt(q.v)}`).join('')}`})),{alt:190,fmt:NUM})+(tp==='tudo'?UI.leg(Object.keys(TIP).map((t,i)=>[TIP[t],UI.TOM[i]])):''),{cls:'hf',q:'Total da fatura de cada mês. Clique em um mês para abrir.',sub:`<b>${rt(anoT)}</b> no ano, <b>${rt(anoT/12)}</b> por mês`})}
+  ${cx('Fatura por tipo de gasto',l.length?UI.rosca(Object.keys(TIP).map((t,i)=>({n:TIP[t],v:soma(l.filter(x=>x.it.tipo===t)),t:`${UI.pl(l.filter(x=>x.it.tipo===t).length,'item','itens')}, ${rt(soma(l.filter(x=>x.it.tipo===t)))}`,k:UI.TOM[i]})),mil(tot),'na fatura'):UI.vz(ok?'Nenhum item neste mês.':'Carregando…'),{cls:'hf'})}
+  ${cx('Itens da fatura',`<div class="fl">${seg('cT',[['tudo','Tudo'],...Object.entries(TIP)],tp,'Tipo de gasto')}</div>`+(vis.length?!UI.cel()?UI.tabela([['Nome',IC.nome,'nm'],['Tipo',IC.tipo],['Quando',IC.semana,'mu'],['Valor',IC.valor,'d']],vis.slice(0,n).map(x=>({f:'item',a:x.it.id,c:[`<div><b>${esc(x.it.nome)}</b></div>`,`<span class="tg">${{mensal:'Mensal',anual:'Anual',parcela:'Parcela',avulso:'Avulso'}[x.it.tipo]}</span>`,SUB[x.it.tipo](x),rs(x.v)]}))):ls(vis.slice(0,n).map(x=>li('',esc(x.it.nome),SUB[x.it.tipo](x),rs(x.v),{f:'item',a:x.it.id}))):UI.vz(ok?'Nenhum item neste mês.':'Carregando…'))+(vis.length>9?`<p class="ft">${`<button class="lk" data-s="cV:${n===9?1:''}">${n===9?'Ver os '+vis.length:'Ver menos'}</button>`}</p>`:''),{cls:'w2',dir:`<span class="tg">${UI.pl(vis.length,'item','itens')}</span>`})}
+  ${cx('Parcelas em aberto',par.length?hb(par.map(({i,q,f})=>({n:esc(i.nome),sub:`${f} de ${q} pagas`,v:'até '+ymTxt(ym(i.fim)),p:f/q,f:'item',a:i.id})))+`<p class="ft" style="margin-top:14px"><span>Redução na fatura após a quitação: <b>${rt(par.reduce((a,x)=>a+(+x.i.valor||0),0))}</b> por mês</span></p>`:UI.vz('Nenhuma parcela em aberto.'),{cls:'st',q:'Compras parceladas, em ordem de término.'})}</div>`;
 }
 
 /* ── Salário ── */
@@ -151,30 +152,29 @@ function vSalario(){
   let r=bruto;const tira=(n,x,sub)=>{r-=x;return{n,sub,v:v(x,1),de:Math.max(0,r)/B,p:x/B,cls:'so'}},fica=(n,x,sub)=>({n,sub,v:v(x),p:Math.max(0,x)/B,cls:'to'});
   const casc=[fica('Bruto',bruto,`US$ ${(usd-tar).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} × ${(+o.cambio||0).toLocaleString('pt-BR',{minimumFractionDigits:2})}`),tira('Contabilidade',ct),tira('DAS',das,nv(o.imp1||0)+'%'),tira('DARF',darf),fica('Líquido',liq),tira('Fixos',fx,'fora do cartão'),tira('Fatura de '+MESL[sel],fat),fica('Sobra',sobra)];
   const ms=Array.from({length:12},(_,i)=>PY*12+PM+i);
-  return hl(`${sobra<0?'Faltam':'Sobram'} <span class="${sobra<0?'neg':''}">${rs(Math.abs(sobra))}</span> em ${MESL[sel]}${anoSe(k)}`,`De cada R$ 100 que entram, ${sobra<0?'saem':'sobram'} R$ ${Math.round((sobra<0?bruto-sobra:sobra)/B*100)}.`)+`<div class="gd">
-  ${cx('Do bruto à sobra',hb(casc),{cls:'w2',dir:seg('sP',[['rs','R$'],['pc','%']],pc?'pc':'rs','Mostrar em')})}
-  ${cx('Valores de todo mês',ls([['Recebido na Wise','US$ '+(+o.usd||0).toLocaleString('pt-BR',{minimumFractionDigits:2})],['Câmbio',(+o.cambio||0).toLocaleString('pt-BR',{minimumFractionDigits:2})],['Tarifa Wise',nv(o.tarifa||0)+'%, US$ '+tar.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})],['Contabilidade',rs(ct)],['DAS',nv(o.imp1||0)+'%'],['DARF',rs(darf)]].map(([n,x])=>li('',n,'',x,{f:'salario'}))),{dir:'<button class="btn" data-f="salario">Editar</button>'})}
-  ${cx('Sobra nos próximos doze meses',UI.barras(ms.map(m=>({l:MES[m%12],v:sobraDe(m),on:m===k,f:'fatMesK',a:m,t:`${mesAno(m)}|${rt(sobraDe(m))}`})),{alt:130,fmt:NUM}),{cls:'w3',sub:'o mesmo salário e os mesmos fixos, só a fatura muda'})}</div>`;
+  return hl(`${sobra<0?'Déficit':'Sobra'} em ${MESL[sel]}${anoSe(k)}: <span class="${sobra<0?'neg':''}">${rs(Math.abs(sobra))}</span>`,`${sobra<0?'Saídas equivalem':'Equivale'} a ${Math.round((sobra<0?bruto-sobra:sobra)/B*100)}% do salário bruto.`,'<div class="dr"><button class="btn" data-f="salario">Editar valores</button></div>')+kpis([['Recebido na Wise','US$ '+(+o.usd||0).toLocaleString('pt-BR',{maximumFractionDigits:2})],['Câmbio',(+o.cambio||0).toLocaleString('pt-BR',{minimumFractionDigits:2})],['Tarifa Wise',nv(o.tarifa||0)+'%','US$ '+tar.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})],['Contabilidade',rs(ct)],['DAS',nv(o.imp1||0)+'%',rt(das)],['DARF',rs(darf)]])+`<div class="gd" style="margin-top:14px">
+  ${cx('Detalhamento do salário',hb(casc),{cls:'hf',dir:seg('sP',[['rs','R$'],['pc','%']],pc?'pc':'rs','Mostrar em')})}
+  ${cx('Sobra projetada, 12 meses',UI.barras(ms.map(m=>({l:MES[m%12],v:sobraDe(m),on:m===k,f:'fatMesK',a:m,t:`${mesAno(m)}|${rt(sobraDe(m))}`})),{alt:282,fmt:NUM}),{cls:'hf',q:'Projeção com o salário e os fixos atuais. Só a fatura muda de um mês para o outro.',sub:`Média de <b>${rt(ms.reduce((a,m)=>a+sobraDe(m),0)/12)}</b> por mês`})}</div>`;
 }
 function janSal(){
   const o=cfg,p=(n,l)=>`<label>${l}<input name="${n}" inputmode="decimal" value="${esc(nv(o[n]))}"></label>`;
-  UI.abre({g:'din',t:'Valores de todo mês',s:'mudou aqui, muda em todos os meses',h:()=>`<form class="fo" data-col="config" data-id="salario">${p('usd','Recebido (US$)')}${p('cambio','Câmbio')}${p('tarifa','Tarifa Wise (%)')}${p('contab','Contabilidade (R$)')}${p('imp1','DAS (%)')}${p('imp2','DARF (R$)')}${pe('config')}</form>`});
+  UI.abre({g:'din',t:'Valores mensais',s:'a alteração vale para todos os meses',h:()=>`<form class="fo" data-col="config" data-id="salario">${p('usd','Recebido (US$)')}${p('cambio','Câmbio')}${p('tarifa','Tarifa Wise (%)')}${p('contab','Contabilidade (R$)')}${p('imp1','DAS (%)')}${p('imp2','DARF (R$)')}${pe('config')}</form>`});
 }
 
 /* ── Fixos ── */
 function vFixos(){
   const l=manuais(),a=autos(),t=somaV(l)+a.reduce((x,y)=>x+y.v,0),R=Carteira.reserva(),q=R&&t?R.saldo/t:null;
   const todos=[...l.map(f=>({n:esc(f.nome),v:+f.valor||0,f:'fixo',a:f.id})),...a.map(y=>({n:y.nome,sub:'automático, '+y.info,v:y.v,f:'cadTipo',a:y.t,au:1}))].sort((x,y)=>y.v-x.v),mx=Math.max(...todos.map(x=>x.v),1);
-  return hl(`${rs(t)} por mês pra viver`,`${rt(somaV(l))} lançados à mão e ${rt(a.reduce((x,y)=>x+y.v,0))} que vêm do cartão.`,'<div class="dr"><button class="btn" data-f="fixoNovo">Novo gasto fixo</button></div>')+`<div class="gd">
-  ${cx('Do maior pro menor',todos.length?hb(todos.map(x=>({n:x.n,sub:[Math.round(x.v/(t||1)*100)+'%',x.sub].filter(Boolean).join(', '),v:rs(x.v),p:x.v/mx,f:x.f,a:x.a,cls:x.au?'so':''}))):UI.vz(ok?'Nenhum ainda.':'Carregando…'),{cls:'w2',sub:'clica pra editar; os automáticos mudam em Cartões'})}
-  ${cx('Reserva de emergência',(q!=null?`<div class="pz"><b class="vv">${UI.n1(q)} ${q>=2?'meses':'mês'}</b><span class="dl">é o que a ${esc(R.nome)} cobre hoje</span></div>`:'')+hb([3,4,5,6].map(n=>({n:`${n} meses`,sub:q!=null?(q>=n?'feito':`faltam ${rt(t*n-R.saldo)}`):'',v:rs(t*n),p:q!=null?q/n:0}))),{cls:'st',sub:'quantos meses parados o dinheiro guardado paga'})}</div>`;
+  return hl(`Custo fixo mensal: ${rs(t)}`,`${rt(somaV(l))} cadastrados e ${rt(a.reduce((x,y)=>x+y.v,0))} do cartão.`,'<div class="dr"><button class="btn" data-f="fixoNovo">Novo gasto fixo</button></div>')+`<div class="gd">
+  ${cx('Gastos fixos',todos.length?hb(todos.map(x=>({n:x.n,sub:[Math.round(x.v/(t||1)*100)+'%',x.sub].filter(Boolean).join(', '),v:rs(x.v),p:x.v/mx,f:x.f,a:x.a,cls:x.au?'so':''}))):UI.vz(ok?'Nenhum item cadastrado.':'Carregando…'),{cls:'w2',q:'Gastos cadastrados aqui e os recorrentes do cartão, que são editados em Cartões.'})}
+  ${cx('Reserva de emergência',(q!=null?`<div class="pz"><b class="vv">${UI.n1(q)} ${q>=2?'meses':'mês'}</b><span class="dl">de cobertura em ${esc(R.nome)}</span></div>`:'')+hb([3,4,5,6].map(n=>({n:`${n} meses`,sub:q!=null?(q>=n?'atingido':`faltam ${rt(t*n-R.saldo)}`):'',v:rs(t*n),p:q!=null?q/n:0}))),{cls:'st',q:'Quantos meses de custo fixo o saldo guardado paga.'})}</div>`;
 }
 
 /* ── Road to 1M ── */
 const idTxt=m=>{const a=idade(m);return `${Math.floor(a/12)} anos${a%12?' e '+(a%12)+(a%12===1?' mês':' meses'):''}`};
 function roadCima(){
   const s=sim(P,MAXM),c=cross(s,GOAL),h=c<0?null:s[c];
-  return hl(c<0?'Com esses números, não chega em 50 anos':c===0?'R$ 1 milhão já é teu':`R$ 1 milhão em ${mesAno(Y0*12+M0+c)}`,c>0?`Daqui a ${dur(c)}, com ${idTxt(c)}. Já descontado o imposto.`:'')+kpis([['Investido até lá',h?mil(h.c):'-','o que tu põe do bolso'],['Rendimento até lá',h?mil(h.v-h.c):'-',h?Math.round((h.v-h.c)/h.v*100)+'% do total':''],['Imposto ao resgatar',h?mil(h.t):'-',h?`sobram ${mil(h.v-h.c-h.t)} do rendimento`:'']]);
+  return hl(c<0?'Meta não atingida em 50 anos':c===0?'Meta de R$ 1 milhão atingida':`Previsão de R$ 1 milhão: ${mesAno(Y0*12+M0+c)}`,c>0?`Em ${dur(c)}, aos ${idTxt(c)}. Valor líquido de imposto.`:'')+kpis([['Total investido',h?mil(h.c):'-','patrimônio atual mais aportes'],['Rendimento total',h?mil(h.v-h.c):'-',h?Math.round((h.v-h.c)/h.v*100)+'% do total':''],['Imposto no resgate',h?mil(h.t):'-',h?`rendimento líquido de ${mil(h.v-h.c-h.t)}`:'']]);
 }
 function roadGraf(){
   const full=sim(P,MAXM),c=cross(full,GOAL),pd=UI.s('rP','meta'),span=pd==='meta'?(c>0?Math.min(MAXM,Math.ceil((c+12)/12)*12):180):+pd*12,s=full.slice(0,span+1),liq=UI.s('rV','liq')==='liq';
@@ -188,7 +188,7 @@ function roadGraf(){
 const chega=v=>{const c=cross(sim(P,MAXM),v);return c<0?'não chega em 50 anos':c===0?'já passou':`${when(c)}, daqui a ${dur(c)}`};
 function roadLevel(){
   const L=lvl(P.start),ms=[5e4,...Array.from({length:10},(_,i)=>(i+1)*1e5)];
-  return `<div style="display:flex;gap:16px;align-items:center">${UI.anel(L.pct/100,Math.floor(L.pct)+'%','do level')}<div><b class="vv">LEVEL ${L.n}</b><p class="dl">Faltam <b>${mil(Math.max(0,L.meta-P.start))}</b> pra meta de ${kfmt(L.meta)}</p></div></div>
+  return `<div style="display:flex;gap:16px;align-items:center">${UI.anel(L.pct/100,Math.floor(L.pct)+'%','do level')}<div><b class="vv">LEVEL ${L.n}</b><p class="dl"><b>${mil(Math.max(0,L.meta-P.start))}</b> para a meta de ${kfmt(L.meta)}</p></div></div>
   <div class="lv" role="img" aria-label="Level ${L.n} de ${ms.length}">${ms.map((m,i)=>`<i style="--p:${i+1<L.n?100:i+1===L.n?L.pct.toFixed(0):0}%" data-dica="${esc(`LEVEL ${i+1}, ${kfmt(m)}|${chega(m)}`)}"></i>`).join('')}</div><p class="ft"><span>${kfmt(L.meta)} ${P.start>=L.meta?'':'em '+chega(L.meta).split(',')[0]}</span>${lk('Ver os levels','levels')}</p>`;
 }
 function roadAno(){
@@ -197,11 +197,11 @@ function roadAno(){
   return `<div class="tb_"><table><thead><tr><th>Mês</th><th>Idade</th><th>Investido no ano</th><th>Rendimento no ano</th><th>Bruto</th><th>Imposto</th><th>Líquido</th></tr></thead><tbody>${y}</tbody></table></div><p class="nota" style="margin-top:12px">Imposto de renda se resgatar tudo naquele mês, só sobre o rendimento e contado aporte por aporte: 22,5% até 180 dias, 20% até 360, 17,5% até 720 e 15% acima disso.</p>`;
 }
 function vRoad(){
-  const ex=FIELDS.every(([k])=>P[k]===DEF[k]),N={start:'Tenho hoje',monthly:'Invisto por mês',rate:'Rende ao ano, bruto'};
+  const ex=FIELDS.every(([k])=>P[k]===DEF[k]),N={start:'Patrimônio atual',monthly:'Aporte mensal',rate:'Rendimento anual bruto'};
   return `<div id="rCima">${roadCima()}</div><div class="gd" style="margin-top:14px">
-  ${cx('Patrimônio até a meta',`<div class="fl">${seg('rV',[['liq','Líquido'],['comp','De onde vem']],UI.s('rV','liq'),'O que mostrar')}</div><div id="rGraf">${roadGraf()}</div><p class="ft" style="margin-top:8px"><span>Já com o imposto descontado</span>${lk('Ano a ano','anoAno')}</p>`,{cls:'w2',dir:seg('rP',[['meta','Até a meta'],[5,'5 anos'],[10,'10'],[15,'15']],UI.s('rP','meta'),'Período')})}
-  <div class="pil">${cx('Level',`<div id="rLev">${roadLevel()}</div>`)}
-  ${cx('E se eu mudar',`<div class="cps" id="inp">${FIELDS.map(([k,,kind])=>`<label>${N[k]}<span class="inb">${kind==='money'?'<span>R$</span>':''}<input data-k="${k}" data-kind="${kind}" inputmode="decimal" value="${esc(fmtIn(k,kind))}">${kind==='pct'?'<span>%</span>':''}</span></label>`).join('')}</div>`,{sub:ex?'números de exemplo, troca pelos teus':'muda e a data muda junto; fica salvo'})}</div></div>`;
+  ${cx('Projeção de patrimônio',`<div class="fl">${seg('rV',[['liq','Líquido'],['comp','Composição']],UI.s('rV','liq'),'O que mostrar')}</div><div id="rGraf">${roadGraf()}</div><p class="ft" style="margin-top:8px"><span>Valores líquidos de imposto</span>${lk('Projeção anual','anoAno')}</p>`,{cls:'w2',dir:seg('rP',[['meta','Até a meta'],[5,'5 anos'],[10,'10'],[15,'15']],UI.s('rP','meta'),'Período')})}
+  <div class="pil">${cx('Level de patrimônio',`<div id="rLev">${roadLevel()}</div>`)}
+  ${cx('Simulador',`<div class="cps" id="inp">${FIELDS.map(([k,,kind])=>`<label>${N[k]}<span class="inb">${kind==='money'?'<span>R$</span>':''}<input data-k="${k}" data-kind="${kind}" inputmode="decimal" value="${esc(fmtIn(k,kind))}">${kind==='pct'?'<span>%</span>':''}</span></label>`).join('')}</div>`,{q:'Altere um valor para recalcular a data da meta. As alterações ficam salvas.',sub:ex?'valores de exemplo':''})}</div></div>`;
 }
 function salvaRoad(){
   clearTimeout(salvaT);
@@ -213,8 +213,8 @@ const finOk=()=>+fin.saldo>0&&+fin.parcela>0&&!isNaN(ym(fin.mes));
 const sj=l=>l.reduce((a,x)=>a+x.ju,0);
 function finCima(){
   const B=ym(fin.mes),S0=finSim(fin),S=finSim(fin,extraV),f0=B+S0.length-1,f1=B+S.length-1;
-  return hl(`Casa quitada em ${mesAno(f1)}`,`Daqui a ${dur(Math.max(0,f1-(Y0*12+M0)))||'menos de um mês'}${extraV?`, pagando ${mil(extraV)} a mais por mês`:', sem amortização extra'}.`,'<div class="dr"><button class="btn" data-f="finAtual">Atualizar com o banco</button></div>')
-    +kpis([['Saldo devedor',rs(fin.saldo),'parcela de '+ymTxt(B)],['Parcelas até zerar',`${S.length} de ${S0.length}`],['Antes do contrato',f0>f1?dur(f0-f1):'nenhum mês'],['Juros a menos',mil(sj(S0)-sj(S))]]);
+  return hl(`Quitação prevista: ${mesAno(f1)}`,`Em ${dur(Math.max(0,f1-(Y0*12+M0)))||'menos de um mês'}, ${extraV?`com ${mil(extraV)} de amortização extra por mês`:'sem amortização extra'}.`,'<div class="dr"><button class="btn" data-f="finAtual">Atualizar saldo</button></div>')
+    +kpis([['Saldo devedor',rs(fin.saldo),'parcela de '+ymTxt(B)],['Parcelas restantes',`${S.length} de ${S0.length}`],['Prazo antecipado',f0>f1?dur(f0-f1):'nenhum mês'],['Economia de juros',mil(sj(S0)-sj(S))]]);
 }
 const CORF=['color-mix(in srgb,var(--c) 40%,var(--trk))','color-mix(in srgb,var(--c) 70%,var(--trk))','var(--c)'];
 const cen=()=>{const l=[{x:0,n:'Sem extra',c:'var(--mute)'},...linhas.map((x,k)=>({x,k,n:mil(x),c:CORF[k]}))];if(extraV&&!l.some(c=>c.x===extraV))l.push({x:extraV,n:mil(extraV),c:'var(--ink)',d:1});return l};
@@ -228,20 +228,20 @@ function finGraf(){
 }
 function finParc(){
   const p=finSim(fin,extraV)[0];if(!p)return '';const ex=(+fin.seguro||0)+(+fin.taxa||0);
-  return `<div class="pz"><b class="vv">${rs(+fin.parcela+(p.e||0))}</b><span class="dl">${p.e?`com ${mil(p.e)} de extra`:'sem extra'}</span></div>${UI.faixa([{n:'Abate a dívida',v:p.am+p.e,t:mil(p.am+p.e)},{n:'Juros',v:p.ju,t:mil(p.ju)},{n:'Seguro e taxa',v:ex,t:mil(ex)}])}<p class="ft" style="margin-top:12px"><span>De cada R$ 100, <b>R$ ${Math.round((p.am+p.e)/(+fin.parcela+p.e)*100)}</b> abatem a dívida</span></p>`;
+  return `<div class="pz"><b class="vv">${rs(+fin.parcela+(p.e||0))}</b><span class="dl">${p.e?`com ${mil(p.e)} de extra`:'sem extra'}</span></div>${UI.faixa([{n:'Amortização',v:p.am+p.e,t:mil(p.am+p.e)},{n:'Juros',v:p.ju,t:mil(p.ju)},{n:'Seguro e taxa',v:ex,t:mil(ex)}])}<p class="ft" style="margin-top:12px"><span><b>${Math.round((p.am+p.e)/(+fin.parcela+p.e)*100)}%</b> do valor amortiza a dívida</span></p>`;
 }
 function vFin(){
   if(!finOk())return hl('Financiamento da casa',ok?'Preenche a atualização do banco pra começar.':'Carregando…','<div class="dr"><button class="btn cheio" data-f="finAtual">Preencher</button></div>');
   const so=UI.s('fV','meu')==='meu',pr=+fin.prazo||0,re=+fin.restante||0;
   return `<div id="fCima">${finCima()}</div><div class="gd" style="margin-top:14px">
-  ${cx('A dívida até zero',`<div class="fl">${seg('fV',[['meu','Meu plano'],['comp','Comparar valores']],so?'meu':'comp','O que mostrar')}</div>${so?'':`<div class="fl">${linhas.map((x,k)=>`<label class="inb" style="flex:1 1 130px;border-left:3px solid ${CORF[k]}"><span>R$</span><input class="lin" data-k="${k}" inputmode="decimal" aria-label="Extra por mês da linha ${k+1}" value="${Math.round(x).toLocaleString('pt-BR')}"></label>`).join('')}</div>`}<div id="fGraf">${finGraf()}</div><p class="ft" style="margin-top:8px"><span>Estimativa com a TR de ${p4(trP(fin))} ao mês</span>${lk('Como a conta é feita','finComo')}</p>`,{cls:'w2',sub:'quanto falta pagar, mês a mês'})}
-  <div class="pil">${cx('Amortização extra',`<label class="inb"><span>R$</span><input id="extraIn" inputmode="decimal" aria-label="Amortização extra por mês" value="${extraV?Math.round(extraV).toLocaleString('pt-BR'):''}" placeholder="0"><span>por mês</span></label>`,{sub:'muda aqui e a data de quitação muda junto'})}
+  ${cx('Evolução do saldo devedor',`<div class="fl">${seg('fV',[['meu','Meu plano'],['comp','Comparar cenários']],so?'meu':'comp','O que mostrar')}</div>${so?'':`<div class="fl">${linhas.map((x,k)=>`<label class="inb" style="flex:1 1 130px;border-left:3px solid ${CORF[k]}"><span>R$</span><input class="lin" data-k="${k}" inputmode="decimal" aria-label="Extra por mês da linha ${k+1}" value="${Math.round(x).toLocaleString('pt-BR')}"></label>`).join('')}</div>`}<div id="fGraf">${finGraf()}</div><p class="ft" style="margin-top:8px"><span>Estimativa com a TR de ${p4(trP(fin))} ao mês</span>${lk('Metodologia do cálculo','finComo')}</p>`,{cls:'w2',q:'Saldo devedor previsto mês a mês, com e sem a amortização extra.'})}
+  <div class="pil">${cx('Amortização extra',`<label class="inb"><span>R$</span><input id="extraIn" inputmode="decimal" aria-label="Amortização extra por mês" value="${extraV?Math.round(extraV).toLocaleString('pt-BR'):''}" placeholder="0"><span>por mês</span></label>`,{q:'Valor pago além da parcela. Altera a data de quitação.'})}
   ${cx('Próxima parcela',`<div id="fParc">${finParc()}</div>`)}
-  ${pr&&re?cx('Parcelas do contrato',`<div class="pz"><b class="vv">${pr-re} de ${pr}</b><span class="dl">já fora do caminho</span></div>${UI.prog((pr-re)/pr,'al')}`,{sub:'pagas ou cortadas com extra'}):''}</div></div>`;
+  ${pr&&re?cx('Parcelas do contrato',`<div class="pz"><b class="vv">${pr-re} de ${pr}</b><span class="dl">concluídas</span></div>${UI.prog((pr-re)/pr,'al')}`,{q:'Parcelas pagas mais as eliminadas pela amortização extra.'}):''}</div></div>`;
 }
 function janFin(){
   const f=fin,campo=([k,l,t])=>`<label>${l}<input name="${k}"${t?` type="${t}"`:' inputmode="decimal"'} value="${esc(t?f[k]||'':nv(f[k]==null&&k==='tr'?trP(f):f[k]))}"></label>`;
-  UI.abre({g:'fut',t:'Atualizar com o banco',s:'copia do app do banco quando a parcela vencer',h:()=>`<form class="fo" data-col="config" data-id="financiamento">${FIN.map(campo).join('')}<p class="nota tudo">Juros do contrato e TR prevista quase nunca mudam:</p>${FCT.map(campo).join('')}${pe('config')}</form>`});
+  UI.abre({g:'fut',t:'Atualizar saldo',s:'valores do app do banco, após o vencimento da parcela',h:()=>`<form class="fo" data-col="config" data-id="financiamento">${FIN.map(campo).join('')}<p class="nota tudo">Juros do contrato e TR prevista quase nunca mudam:</p>${FCT.map(campo).join('')}${pe('config')}</form>`});
 }
 
 /* a fatura daqui não bate com a de Transações: aviso com botão, no Início e em Cartões */
@@ -256,9 +256,9 @@ UI.faz('item',id=>janItem(id));UI.faz('itemCad',id=>janItem(id,null,janCad));UI.
 UI.faz('cadastro',janCad);UI.faz('cadTipo',t=>{UI.S.cad=t;janCad()});UI.faz('compra',()=>nova());
 UI.faz('fatMes',m=>{sel=+m;App.agora()});UI.faz('fatMesK',k=>{ano=Math.floor(k/12);sel=k%12;App.agora()});
 UI.faz('salario',janSal);UI.faz('fixo',janFixo);UI.faz('fixoNovo',()=>janFixo());UI.faz('finAtual',janFin);
-UI.faz('anoAno',()=>UI.abre({g:'fut',t:'Ano a ano',s:'com os números de agora',h:roadAno}));
-UI.faz('levels',()=>UI.abre({g:'fut',t:'Levels de patrimônio',s:'a data é pelo líquido, com os números de agora',h:()=>{const L=lvl(P.start);return ls([5e4,...Array.from({length:10},(_,i)=>(i+1)*1e5)].map((m,i)=>li(`<span class="tg${i+1<=L.n?' bo_':''}">${i+1}</span>`,kfmt(m),i+1===L.n?'level atual':'',`<span class="dl">${i+1<L.n?'feito':chega(m)}</span>`)))}}));
-UI.faz('finComo',()=>UI.abre({g:'fut',t:'Como a conta é feita',h:()=>`<p style="line-height:1.5">O banco corrige o saldo pela TR todo mês e cobra os juros sobre o saldo corrigido. A parcela sobe na mesma proporção. Por isso, sem amortização extra, a dívida ainda sobe por uns anos antes de cair.</p><p style="line-height:1.5;margin-top:10px">A amortização extra encurta o prazo. A TR dos próximos meses é uma previsão de ${p4(trP(fin))} ao mês, então as datas são estimativa.</p>`}));
+UI.faz('anoAno',()=>UI.abre({g:'fut',t:'Projeção anual',s:'com os valores atuais',h:roadAno}));
+UI.faz('levels',()=>UI.abre({g:'fut',t:'Levels de patrimônio',s:'datas pelo patrimônio líquido, com os valores atuais',h:()=>{const L=lvl(P.start);return ls([5e4,...Array.from({length:10},(_,i)=>(i+1)*1e5)].map((m,i)=>li(`<span class="tg${i+1<=L.n?' bo_':''}">${i+1}</span>`,kfmt(m),i+1===L.n?'level atual':'',`<span class="dl">${i+1<L.n?'feito':chega(m)}</span>`)))}}));
+UI.faz('finComo',()=>UI.abre({g:'fut',t:'Metodologia do cálculo',h:()=>`<p style="line-height:1.5">O banco corrige o saldo pela TR todo mês e cobra os juros sobre o saldo corrigido. A parcela sobe na mesma proporção. Por isso, sem amortização extra, a dívida ainda sobe por uns anos antes de cair.</p><p style="line-height:1.5;margin-top:10px">A amortização extra encurta o prazo. A TR dos próximos meses é uma previsão de ${p4(trP(fin))} ao mês, então as datas são estimativa.</p>`}));
 UI.faz('apaga',async p=>{
   if(del!==p){del=p;UI.monta();return}
   try{const antes=batem();await db.doc(p).delete();acompanha(antes);del=null;UI.volta();App.pinta()}catch(e){erro('Não apagou ('+(e&&e.code||'erro')+').');UI.fecha()}

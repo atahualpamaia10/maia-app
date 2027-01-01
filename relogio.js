@@ -24,37 +24,42 @@ const Relogio = (() => {
 
   /* ── página Sono ── */
   const MS = {
-    nota: { n: 'Nota', v: x => x.sono?.nota, f: v => n0(v), ref: 80, min: 40, max: 100, leg: 'a linha é 80, o "bom" da Garmin' },
-    horas: { n: 'Horas', v: x => x.sono && x.sono.min / 60, f: v => hm(v * 60), leg: 'a linha é o quanto o corpo pedia, na média', refF: l => med(l.map(x => x.x.sono?.precisava && x.x.sono.precisava / 60)) },
-    hrv: { n: 'HRV', v: x => x.hrv?.noite, f: v => n0(v) + ' ms', leg: 'a faixa é o teu normal', fx: l => { const u = [...l].reverse().find(x => x.x.hrv?.baixo); return u ? [u.x.hrv.baixo, u.x.hrv.alto] : null; }, min: 20 },
+    nota: { n: 'Nota', v: x => x.sono?.nota, f: v => n0(v), ref: 80, rt: 'bom', min: 40, max: 100, leg: 'nota de 0 a 100 da Garmin; a linha marca 80, considerada boa' },
+    horas: { n: 'Horas', v: x => x.sono && x.sono.min / 60, f: v => hm(v * 60), rt: 'ideal', leg: 'horas dormidas por noite; a linha marca a necessidade média de sono', refF: l => med(l.map(x => x.x.sono?.precisava && x.x.sono.precisava / 60)) },
+    hrv: { n: 'HRV', v: x => x.hrv?.noite, f: v => n0(v) + ' ms', leg: 'variação da frequência cardíaca à noite; a faixa marca o intervalo normal', fx: l => { const u = [...l].reverse().find(x => x.x.hrv?.baixo); return u ? [u.x.hrv.baixo, u.x.hrv.alto] : null; }, min: 20 },
   };
   const MD = {
-    passos: { n: 'Passos', v: x => corpoDia(x)?.passos, f: v => n0(v) + ' passos', ref: 10000, leg: 'a linha é a meta de 10 mil' },
-    bb: { n: 'Body Battery', v: x => corpoDia(x)?.bbMax, f: v => n0(v), max: 100, leg: 'o mais alto do dia' },
-    rep: { n: 'Repouso', v: x => corpoDia(x)?.fcRepouso, f: v => n0(v) + ' bpm', min: 35, leg: 'batimento em repouso, menor é melhor' },
-    est: { n: 'Estresse', v: x => corpoDia(x)?.estresse, f: v => n0(v), max: 60, leg: 'média do dia, menor é melhor' },
+    passos: { n: 'Passos', v: x => corpoDia(x)?.passos, f: v => n0(v) + ' passos', ref: 10000, rt: 'meta', leg: 'passos por dia; a linha marca a meta de 10 mil' },
+    bb: { n: 'Body Battery', v: x => corpoDia(x)?.bbMax, f: v => n0(v), max: 100, leg: 'maior nível de energia do dia, de 0 a 100' },
+    rep: { n: 'Repouso', v: x => corpoDia(x)?.fcRepouso, f: v => n0(v) + ' bpm', min: 35, leg: 'batimento em repouso do dia; menor é melhor' },
+    est: { n: 'Estresse', v: x => corpoDia(x)?.estresse, f: v => n0(v), max: 60, leg: 'estresse médio do dia, de 0 a 100; menor é melhor' },
   };
   function graf(M, f, sel, clica) {
     const p = f.length > 14, cur = v => M === MS.horas ? hm(v * 60) : UI.curto(v);
     return barras(f.map(x => ({ l: p ? dt(x.d) : String(+x.d.slice(8)), v: M.v(x.x) ?? null, on: x.d === sel, f: clica && x.x.sono ? 'noite' : '', a: x.d, t: `${dow(x.d)}, ${dt(x.d)}|${M.v(x.x) == null ? 'sem relógio' : M.f(M.v(x.x))}` })),
-      { alt: 170, val: p ? 'on' : 'todos', fmt: cur, meta: M.refF ? M.refF(f) : M.ref ?? null, faixa: M.fx ? M.fx(f) : null, min: M.min ?? null, max: M.max || 0, dens: p ? Math.ceil(f.length / 6) : 1 });
+      { alt: clica ? 226 : 178, val: p ? 'on' : 'todos', fmt: cur, meta: M.refF ? M.refF(f) : M.ref ?? null, metaT: M.rt || '', faixa: M.fx ? M.fx(f) : null, min: M.min ?? null, max: M.max || 0, dens: p ? Math.ceil(f.length / 6) : 1 });
   }
   function pagina() {
     if (!L) return '';
-    const ns = noites(); if (!ns.length) return UI.vz('Nenhuma noite com o relógio ainda.');
+    const ns = noites(); if (!ns.length) return UI.vz('Nenhuma noite registrada pelo relógio.');
     const ult = ns[ns.length - 1].dia, sel = noite && ns.some(x => x.dia === noite) ? noite : ult, u = ns.find(x => x.dia === sel), s = u.dados.sono, h = u.dados.hrv || {};
     const n = +UI.s('sN', 14), k = UI.s('sM', 'nota'), M = MS[k], f = faixa(ult > hoje() ? ult : hoje(), n), com = f.filter(x => x.x.sono);
-    const mm = med(com.map(x => M.v(x.x))), nD = +UI.s('dN', 14), kD = UI.s('dM', 'passos'), D = MD[kD], fD = faixa(BO.soma1(hoje(), -1), nD), mD = med(fD.map(x => D.v(x.x)));
+    const mm = med(com.map(x => M.v(x.x))), nD = n, kD = UI.s('dM', 'passos'), D = MD[kD], fD = faixa(BO.soma1(hoje(), -1), nD), mD = med(fD.map(x => D.v(x.x)));
     const deve = s.precisava ? s.precisava - s.min : null, st = { BALANCED: 'equilibrado', UNBALANCED: 'fora do normal', LOW: 'baixo', POOR: 'ruim' }[h.status];
-    const boas = com.filter(x => x.x.sono.nota >= 80).length;
     let seq = 0; for (let i = ns.length - 1; i >= 0 && ns[i].dados.sono.nota >= 80; i--) seq++;
-    const P = [['14', '14'], ['30', '30'], ['90', '90']];
-    return hl(`Nota ${s.nota}, dormiu ${hm(s.min)}`, `${quando(sel)[0].toUpperCase() + quando(sel).slice(1)}, das ${s.dormiu} às ${s.acordou}.${deve != null ? deve > 5 ? ` O corpo pedia ${hm(s.precisava)}, faltaram ${hm(deve)}.` : ' Dormiu o que o corpo pedia.' : ''}`, sel !== ult ? `<div class="dr"><button class="btn" data-f="noite" data-a="${ult}">Voltar pra última</button></div>` : '')
-      + parado() + `<div class="gd">
-      ${cx('Noite a noite', `<div class="fl">${seg('sM', Object.entries(MS).map(([a, x]) => [a, x.n]), k, 'O que mostrar')}</div>${graf(M, f, sel, true)}<p class="ft" style="margin-top:12px"><span>Média <b>${mm == null ? '-' : M.f(mm)}</b> em ${UI.pl(com.length, 'noite', 'noites')}</span><span>${M.leg}</span></p>`, { cls: 'w2', sub: 'clica numa noite pra ver o detalhe', dir: seg('sN', P, n, 'Quantas noites') })}
-      ${cx('Como foi a noite', UI.faixa([['Profundo', s.prof], ['REM', s.rem], ['Leve', s.leve], ['Acordado', s.acordado]].map(([a, v]) => ({ n: a, v: v || 0, t: hm(v || 0) }))) + `<div style="height:10px"></div>` + UI.ls([['HRV', h.noite ? `${h.noite} ms` : '-', st ? 'na semana, ' + st : ''], ['Batimento médio', s.fc ? s.fc + ' bpm' : '-', ''], ['Despertares', s.despertares ?? '-', ''], ['Estresse na noite', s.estresse ?? '-', ''], ['Oxigenação', s.spo2 ? s.spo2 + '%' : '-', '']].map(([a, v, b]) => UI.li('', a, b, v))), { sub: `${dow(sel)}, ${dt(sel)}` })}
-      ${cx('Dia a dia', `<div class="fl">${seg('dM', Object.entries(MD).map(([a, x]) => [a, x.n]), kD, 'O que mostrar')}</div>${graf(D, fD, BO.soma1(hoje(), -1), false)}<p class="ft" style="margin-top:12px"><span>Média <b>${mD == null ? '-' : D.f(mD)}</b></span><span>${D.leg}</span></p>`, { cls: 'w2', g: 'cor', dir: seg('dN', P, nD, 'Quantos dias') })}
-      ${cx('Noites boas', `<div class="pz"><b class="vv">${boas} de ${com.length}</b><span class="dl">com nota 80 ou mais</span></div>${UI.prog(com.length ? boas / com.length : 0, 'al')}<p class="ft" style="margin-top:14px"><span>${seq ? `<b>${seq}</b> seguida${seq > 1 ? 's' : ''} agora` : `Faltaram <b>${80 - ns[ns.length - 1].dados.sono.nota}</b> pontos na última`}</span></p>`, { cls: 'st', sub: `últimos ${n} dias` })}</div>`;
+    const P = [['14', '14 dias'], ['30', '30'], ['90', '90']], ate = f[f.length - 1].d, fa = faixa(BO.soma1(ate, -n), n), C = t => t[0].toUpperCase() + t.slice(1);
+    /* cada número: média do período, seta contra o período anterior e o desenho dos dias */
+    const num = (t, v, fm, o = {}) => { const a = med(f.map(x => v(x.x))), b = med(fa.map(x => v(x.x))); return [t, a == null ? '-' : fm(a), '', { s: UI.mini(f.map(x => v(x.x) ?? null)), d: UI.delta(a == null ? null : Math.round(a), b == null ? null : Math.round(b), { f: o.d || (x => n0(x)), menos: o.menos }) }]; };
+    /* mapa: a semana começa na segunda, as últimas seis no máximo */
+    const s0 = BO.segunda(BO.soma1(ate, -Math.min(41, Math.max(29, n)))), dd = []; for (let d = s0; d <= ate; d = BO.soma1(d, 1)) dd.push(d);
+    const m_ = Object.fromEntries(ns.map(x => [x.dia, x.dados.sono.nota])), mapa = `<div class="mp"><span></span>${['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(x => `<span class="d_">${x}</span>`).join('')}${dd.map((d, i) => { const v = m_[d], p = v == null ? 0 : Math.max(12, Math.min(100, (v - 50) / 42 * 100)); return (i % 7 ? '' : `<span>${dt(d)}</span>`) + (v == null ? `<i data-dica="${dow(d)}, ${dt(d)}|sem relógio"></i>` : `<button class="${p > 58 ? 'e' : ''}${d === sel ? ' on' : ''}" style="--p:${p.toFixed(0)}%" data-f="noite" data-a="${d}" data-dica="${dow(d)}, ${dt(d)}|Nota ${v}">${v}</button>`); }).join('')}</div>`;
+    const mv = dd.map(d => m_[d]).filter(v => v != null), mb = mv.filter(v => v >= 80).length;
+    return hl(`${UI.nota(s.nota)} ${hm(s.min)} de sono`, `${C(quando(sel))}, ${s.dormiu} às ${s.acordou}.${deve != null ? deve > 5 ? ` Necessidade: ${hm(s.precisava)}, déficit de ${hm(deve)}.` : ' Necessidade atendida.' : ''}`, `<div class="dr">${sel !== ult ? `<button class="btn" data-f="noite" data-a="${ult}">Última noite</button>` : ''}${seg('sN', P, n, 'Período')}</div>`)
+      + parado() + kpis([num('Nota média', x => x.sono?.nota, n0, { d: x => UI.pl(x, 'ponto', 'pontos') }), num('Tempo de sono', x => x.sono?.min, hm, { d: hm }), num('HRV', x => x.hrv?.noite, v => n0(v) + ' ms', { d: x => n0(x) + ' ms' }), num('Batimento em repouso', x => corpoDia(x)?.fcRepouso, v => n0(v) + ' bpm', { d: x => n0(x) + ' bpm', menos: 1 })]) + `<div class="gd" style="margin-top:14px">
+      ${cx('Histórico de sono', `<div class="fl">${seg('sM', Object.entries(MS).map(([a, x]) => [a, x.n]), k, 'O que mostrar')}</div>${graf(M, f, sel, true)}`, { cls: 'hf', q: `${C(M.leg)}. Clique em uma noite para ver o detalhe.`, sub: `Média de <b>${mm == null ? '-' : M.f(mm)}</b> em ${UI.pl(com.length, 'noite', 'noites')}` })}
+      ${cx('Fases do sono', UI.rosca([['Leve', s.leve, '40%'], ['REM', s.rem, '64%'], ['Profundo', s.prof, '100%'], ['Acordado', s.acordado, '18%']].map(([a, v, k]) => ({ n: a, v: v || 0, t: hm(v || 0), k })), hm(s.min), 'de sono') + `<div class="nf cinco" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">${[['HRV', h.noite ? h.noite + ' ms' : '-'], ['Batimento', s.fc ? s.fc + ' bpm' : '-'], ['Despertares', s.despertares ?? '-'], ['Estresse', s.estresse ?? '-'], ['Oxigenação', s.spo2 ? s.spo2 + '%' : '-']].map(([a, v]) => `<div><span>${a}</span><b>${v}</b></div>`).join('')}</div>`, { cls: 'hf', sub: `${dow(sel)}, ${dt(sel)}${st ? `, HRV da semana ${st}` : ''}` })}
+      ${cx('Nota por dia da semana', mapa, { cls: 'hf', q: 'Cada linha é uma semana. Quanto mais forte a cor, maior a nota. Listrado: noite sem relógio.', sub: `<b>${mb} de ${mv.length}</b> com nota 80 ou mais${seq ? `, ${seq} seguida${seq > 1 ? 's' : ''} agora` : ''}` })}
+      ${cx('Indicadores diários', `<div class="fl">${seg('dM', Object.entries(MD).map(([a, x]) => [a, x.n]), kD, 'O que mostrar')}</div>${graf(D, fD, BO.soma1(hoje(), -1), false)}`, { cls: 'hf', g: 'cor', q: C(D.leg) + '.', sub: `Média de <b>${mD == null ? '-' : D.f(mD)}</b>` })}</div>`;
   }
   UI.faz('noite', d => { noite = d; App.agora(); });
 

@@ -123,16 +123,18 @@ function parcLabel(t) {
   const sr = Store.seriesOf(t);
   return sr && sr.kind === 'installment' ? ` <span class="tg">${t.series_index}/${sr.total}</span>` : '';
 }
-const contasSel = sel => S.accounts.length < 2 ? '' : `<div class="dr">${S.accounts.map(a => `<button class="chp" data-f="conta" data-a="${a.id}" aria-pressed="${sel.has(a.id)}">${IC.ok}${esc(a.name)} <b>${R(accountBalance(a.id))}</b></button>`).join('')}</div>`;
+const contasSel = sel => S.accounts.length < 2 ? '' : `<div class="dr">${S.accounts.map(a => `<button class="chp" data-f="conta" data-a="${a.id}" aria-pressed="${sel.has(a.id)}">${IC.ok}<span>${esc(a.name)}</span> <b>${R(accountBalance(a.id))}</b></button>`).join('')}</div>`;
 
 /* uma transação na lista: o círculo consolida, a linha abre a edição */
 function txLi(t, sel, comConta, semDia) {
   const v = signedSel(t, sel), fora = isLocked(U.ymOf(t.date));
   const nome = esc(t.description) + parcLabel(t), conta = t.type === 'transfer'
-    ? `Transferência de ${esc(accById(t.account_id)?.name ?? '?')} pra ${esc(accById(t.account_to)?.name ?? '?')}` : comConta ? esc(accById(t.account_id)?.name ?? '?') : '';
+    ? `Transferência de ${esc(accById(t.account_id)?.name ?? '?')} para ${esc(accById(t.account_to)?.name ?? '?')}` : comConta ? esc(accById(t.account_id)?.name ?? '?') : '';
   const sub = [semDia ? '' : dm(t.date), conta].filter(Boolean).join(', ');
   const valor = t.type === 'transfer' && !v ? R(t.amount) : `<span class="${v > 0 ? 'pos' : ''}">${rs(v / 100, 1)}</span>`;
-  return li(`<button class="ck" data-f="consolida" data-a="${t.id}" aria-pressed="${t.cleared}" ${fora ? 'disabled' : ''} aria-label="${t.cleared ? 'Consolidada' : 'Consolidar'}: ${esc(t.description)}">${IC.ok}</button>`, nome, sub, valor, { f: fora ? '' : 'editaTx', a: t.id });
+  const ck = `<button class="ck" data-f="consolida" data-a="${t.id}" aria-pressed="${t.cleared}" ${fora ? 'disabled' : ''} aria-label="${t.cleared ? 'Consolidada' : 'Consolidar'}: ${esc(t.description)}">${IC.ok}</button>`;
+  if (semDia === 'tab') return { ck, nome, conta: conta || esc(accById(t.account_id)?.name ?? ''), valor, fora };
+  return li(ck, nome, sub, valor, { f: fora ? '' : 'editaTx', a: t.id });
 }
 
 /* janela de um mês: de onde parte, o que entra, o que sai e com quanto fecha */
@@ -142,8 +144,8 @@ function janMes(ym, sel = selectedAccounts()) {
     h: () => {
       const cur = ym === U.currentYM(), hoje = U.todayStr(), l = doMes(ym, sel), fut = cur ? l.filter(t => t.date > hoje) : l, abre = fimDe(ym, sel) - fut.reduce((a, t) => a + signedSel(t, sel), 0);
       const lista = cur ? l.filter(t => t.date > hoje || !t.cleared) : l, so = lista.filter(t => t.date <= hoje).length;
-      return kpis([[cur ? 'Na conta agora' : 'Vem de ' + ymLabel(U.addMonthsYM(ym, -1)).name, R(abre)], ['Entra', R(entradas(fut, sel))], ['Sai', R(saidas(fut, sel))], ['Fecha com', R(fimDe(ym, sel))]])
-        + (lista.length ? ls(lista.map(t => txLi(t, sel, sel.size > 1))) : UI.vz(cur ? 'Não falta nada. Tudo do mês já foi consolidado.' : 'Nada lançado neste mês ainda.'))
+      return kpis([[cur ? 'Saldo atual' : 'Saldo anterior', R(abre)], ['Entradas', R(entradas(fut, sel))], ['Saídas', R(saidas(fut, sel))], ['Saldo previsto', R(fimDe(ym, sel))]])
+        + (lista.length ? ls(lista.map(t => txLi(t, sel, sel.size > 1))) : UI.vz(cur ? 'Mês totalmente consolidado.' : 'Nenhum lançamento neste mês.'))
         + (cur && so ? `<p class="nota">${so === 1 ? 'Uma linha é' : so + ' linhas são'} de hoje ou de antes e já ${so === 1 ? 'está' : 'estão'} no saldo, só falta consolidar.</p>` : '');
     },
     pe: `<button class="btn" data-f="extrato" data-a="${ym}">Ver o extrato</button>`,
@@ -153,8 +155,8 @@ function janMes(ym, sel = selectedAccounts()) {
 /* Início: na conta agora, fim deste mês e fim do mês que vem */
 function cards() {
   const sel = principal(), cur = U.currentYM(), prox = U.addMonthsYM(cur, 1);
-  const dn = (n, v, ym) => cx(n, `<p class="vv ${v < 0 ? 'neg' : ''}">${R(v)}</p>`, { cls: 'dn', g: 'din', f: 'mesDinheiro', a: ym });
-  return dn('Na conta agora', accountBalance(S.accounts[0].id), cur) + dn('Fim de ' + ymLabel(cur).name, fimDe(cur, sel), cur) + dn('Fim de ' + ymLabel(prox).name, fimDe(prox, sel), prox);
+  const dn = (n, v, ym) => [n, `<span class="${v < 0 ? 'neg' : ''}">${R(v)}</span>`, '', { f: 'mesDinheiro', a: ym }];
+  return kpis([dn('Saldo atual', accountBalance(S.accounts[0].id), cur), dn('Previsto em ' + ymLabel(cur).name, fimDe(cur, sel), cur), dn('Previsto em ' + ymLabel(prox).name, fimDe(prox, sel), prox)], 'gde w3');
 }
 
 /* ── Resumo ── */
@@ -170,7 +172,7 @@ function rendimentos() {
 function cardReserva(cls = '') {
   const r = rendimentos(); if (!r) return '';
   const cur = U.currentYM();
-  return cx(esc(r.conta.name), `<div class="pz"><b class="vv">${R(r.saldo)}</b><span class="dl"><b class="pos">+${rt(r.tot / 100)}</b> de rendimento desde ${ymLabel(r.meses[0].ym).name}</span></div>${UI.barras(r.meses.map(m => ({ l: CURTO(m.ym) + (m.ym === cur ? '*' : ''), v: m.v / 100, on: m.ym === cur, t: `${cap(m.ym)}|${rt(m.v / 100)}` })), { alt: 92, fmt: v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}<p class="nota">* ${ymLabel(cur).name} até hoje</p>`, { cls });
+  return cx(esc(r.conta.name), `<div class="pz"><b class="vv">${R(r.saldo)}</b><span class="dl"><b class="pos">+${rt(r.tot / 100)}</b> de rendimento desde ${ymLabel(r.meses[0].ym).name}</span></div>${UI.barras(r.meses.map(m => ({ l: CURTO(m.ym) + (m.ym === cur ? '*' : ''), v: m.v / 100, on: false, cls: m.ym === cur ? 'cl' : '', t: `${cap(m.ym)}|${rt(m.v / 100)}` })), { alt: 92, fmt: v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}<p class="nota">* ${ymLabel(cur).name} até hoje</p>`, { cls, q: 'Rendimento de cada mês na conta.' });
 }
 function vResumo() {
   const ym = ui.ym, sel = selectedAccounts(), cur = U.currentYM(), fim = fimDe(ym, sel);
@@ -178,18 +180,15 @@ function vResumo() {
   const n = +UI.s('rN', 6), modo = UI.s('rM', 'sobra');
   const meses = Array.from({ length: n }, (_, i) => U.addMonthsYM(cur, i + 1)).map(m => ({ m, s: somaMes(m, sel), f: fimDe(m, sel) }));
   const media = Math.round(meses.reduce((a, x) => a + x.s, 0) / n), ult = meses[n - 1];
-  const graf = UI.barras(meses.map(x => ({ l: CURTO(x.m), v: (modo === 'sobra' ? x.s : x.f) / 100, on: x.m === ym, f: 'mesDinheiro', a: x.m, t: `${cap(x.m)} de ${x.m.slice(0, 4)}|${modo === 'sobra' ? 'sobra ' + rt(x.s / 100) : 'na conta ' + rt(x.f / 100)}` })), { alt: 168, fmt: v => UI.cel() ? curto(v) : Math.round(v).toLocaleString('pt-BR') });
-  const titulo = `${cap(ym)}${anoSe(ym)} ${ym < cur ? 'fechou' : 'fecha'} com <span class="${fim < 0 ? 'neg' : ''}">${R(fim)}</span>`;
-  const sub = falta.length ? `Ainda falta ${[fs ? 'pagar ' + rt(fs / 100) : '', fe ? 'receber ' + rt(fe / 100) : ''].filter(Boolean).join(' e ') || 'consolidar ' + UI.pl(falta.length, 'transferência', 'transferências')}.` : 'Tudo do mês já foi consolidado.';
-  return hl(titulo, sub, contasSel(sel)) + `<div class="gd">
-    ${cx('Próximos meses', `<div class="fl">${seg('rM', [['sobra', 'Sobra do mês'], ['saldo', 'Na conta no fim']], modo, 'O que mostrar')}</div>${graf}<p class="ft" style="margin-top:12px"><span>${modo === 'sobra' ? `Em média, sobram <b>${rt(media / 100)}</b> por mês` : `Em ${ymLabel(ult.m).name} de ${ult.m.slice(0, 4)}, <b>${rt(ult.f / 100)}</b> na conta se nada for guardado`}</span></p>`, { cls: 'w2', sub: 'só o que já está lançado, clica no mês pra abrir', dir: seg('rN', [[6, '6 meses'], [12, '12 meses']], n, 'Período') })}
-    <div class="pil">${cx('Ainda falta', falta.length ? ls(falta.slice(0, 7).map(t => txLi(t, sel))) + (falta.length > 7 ? `<p class="ft">${lk('Ver os ' + falta.length, 'mesFalta', ym)}</p>` : '') : UI.vz('Nada em aberto neste mês.'), { sub: 'marca quando cair na conta', dir: falta.length ? `<span class="tg">${falta.length}</span>` : '' })}
-    ${cx('Entra e sai em ' + ymLabel(ym).name, entraSai(ym, sel))}</div>
-    ${cardReserva('w3')}</div>`;
-}
-function entraSai(ym, sel) {
-  const l = doMes(ym, sel), e = entradas(l, sel), s = saidas(l, sel), mx = Math.max(e, s, 1);
-  return UI.hb([{ n: 'Entra', v: R(e), p: e / mx }, { n: 'Sai', v: R(s), p: s / mx, cls: 'ng' }]) + `<p class="ft" style="margin-top:14px"><span>${e - s >= 0 ? 'O mês sozinho deixa' : 'O mês sozinho tira'} <b>${rt(Math.abs(e - s) / 100)}</b></span>${lk('Extrato', 'extrato', ym)}</p>`;
+  const es = m => { const l = doMes(m, sel); return [entradas(l, sel) / 100, saidas(l, sel) / 100]; };
+  const graf = UI.barras(meses.map(x => ({ l: CURTO(x.m), v: (modo === 'saldo' ? x.f : x.s) / 100, g: modo === 'es' ? es(x.m) : null, on: x.m === ym, f: 'mesDinheiro', a: x.m, t: `${cap(x.m)} de ${x.m.slice(0, 4)}|${modo === 'es' ? `Entradas~${rt(es(x.m)[0])}|Saídas~${rt(es(x.m)[1])}|Resultado~${rt(x.s / 100)}` : modo === 'sobra' ? 'Resultado~' + rt(x.s / 100) : 'Saldo final~' + rt(x.f / 100)}` })), { alt: 178, fmt: v => UI.cel() ? curto(v) : Math.round(v).toLocaleString('pt-BR') });
+  const titulo = `Saldo ${ym < cur ? 'final' : 'previsto'} em ${ymLabel(ym).name}${anoSe(ym)}: <span class="${fim < 0 ? 'neg' : ''}">${R(fim)}</span>`;
+  const sub = falta.length ? `${[fs ? 'A pagar: ' + rt(fs / 100) : '', fe ? 'A receber: ' + rt(fe / 100) : ''].filter(Boolean).join('. ') || UI.pl(falta.length, 'transferência', 'transferências') + ' a consolidar'}.` : 'Mês totalmente consolidado.';
+  const mm = doMes(ym, sel), ma = doMes(U.addMonthsYM(ym, -1), sel), ant = 'que ' + ymLabel(U.addMonthsYM(ym, -1)).name, en = entradas(mm, sel), sa = saidas(mm, sel), ea = entradas(ma, sel), sA = saidas(ma, sel);
+  return hl(titulo, sub, contasSel(sel)) + kpis([['Entradas', R(en), '', { d: UI.delta(en, ea, { com: ant }) }], ['Saídas', R(sa), '', { d: UI.delta(sa, sA, { menos: 1, com: ant }) }], ['Resultado do mês', `<span class="${en < sa ? 'neg' : ''}">${R(en - sa)}</span>`, '', { q: 'Entradas menos saídas do mês, sem o saldo anterior.', d: UI.delta(en - sa, ea - sA, { com: ant, f: v => rt(v / 100) }) }], ['A pagar', R(fs), falta.length ? UI.pl(falta.length, 'lançamento em aberto', 'lançamentos em aberto') : 'tudo consolidado', { f: 'mesFalta', a: ym }]]) + `<div class="gd" style="margin-top:14px">
+    <div class="pil hf">${cx('Projeção mensal', `<div class="fl">${seg('rM', [['sobra', 'Resultado'], ['es', 'Entradas e saídas'], ['saldo', 'Saldo final']], modo, 'O que mostrar')}</div>${graf}${modo === 'es' ? UI.leg([['Entradas', '100%'], ['Saídas', '42%']]) : ''}`, { q: 'Projeção com os lançamentos já cadastrados. Clique em um mês para abrir.', sub: modo === 'saldo' ? `<b>${rt(ult.f / 100)}</b> em ${ymLabel(ult.m).name}` : `Média de <b>${rt(media / 100)}</b> por mês`, dir: seg('rN', [[6, '6 meses'], [12, '12 meses']], n, 'Período') })}
+    ${cardReserva()}</div>
+    ${cx('Lançamentos em aberto', falta.length ? ls(falta.slice(0, 11).map(t => txLi(t, sel))) + (falta.length > 11 ? `<p class="ft">${lk('Ver os ' + falta.length, 'mesFalta', ym)}</p>` : '') : UI.vz('Nenhum lançamento em aberto neste mês.'), { cls: 'hf', q: 'Lançamentos do mês ainda não consolidados.', dir: falta.length ? `<span class="tg">${falta.length}</span>` : '' })}</div>`;
 }
 
 /* ── Transações ── */
@@ -205,29 +204,31 @@ function vTransacoes() {
     if (t.date !== dia) { dia = t.date; lista += `<li class="gh" style="display:flex;justify-content:space-between"><span>${dm(dia)}, ${weekday(dia).toLowerCase()}</span>${fil === 'tudo' ? `<span>saldo ${rt(sal[+dia.slice(8, 10) - 1])}</span>` : ''}</li>`; }
     lista += txLi(t, sel, sel.size > 1, true);
   }
+  if (!UI.cel() && vis.length) lista = UI.tabela([['Descrição', IC.nome, 'nm'], ['Dia', IC.semana, 'mu'], ...(sel.size > 1 ? [['Conta', IC.conta, 'mu']] : []), ['Valor', IC.valor, 'd'], ...(fil === 'tudo' ? [['Saldo', IC.saldo, 'd mu']] : [])],
+    vis.map((t, i) => { const r = txLi(t, sel, sel.size > 1, 'tab'), ult = !vis[i + 1] || vis[i + 1].date !== t.date; return { f: r.fora ? '' : 'editaTx', a: t.id, cls: t.cleared ? 'fe' : '', c: [`<div>${r.ck}<b>${r.nome}</b></div>`, `${weekday(t.date).slice(0, 3).toLowerCase()} ${dm(t.date)}`, ...(sel.size > 1 ? [r.conta] : []), r.valor, ...(fil === 'tudo' ? [ult ? rt(sal[+t.date.slice(8, 10) - 1]) : ''] : [])] }; }));
   const mn = Math.min(...sal), im = sal.indexOf(mn), maior = txs.filter(F.sai).sort((a, b) => signedSel(a, sel) - signedSel(b, sel)).slice(0, 5), mx = maior.length ? -signedSel(maior[0], sel) : 1;
-  const graf = txs.length ? UI.linha({ xs: sal.map((_, i) => i / (dias - 1)), series: [{ v: sal, area: true }], rot: [[0, '1'], [9 / (dias - 1), '10'], [19 / (dias - 1), '20'], [1, String(dias)]], alt: 130, ticks: 3, pontos: [{ x: im / (dias - 1), v: mn, c: 'var(--menos)' }], dica: i => `${i + 1} de ${name}<b>${rt(sal[i])}</b>` }) + `<p class="nota">O mais baixo é ${rt(mn)}, no dia ${im + 1}.</p>` : UI.vz('Sem lançamento ainda.');
-  return hl(`${cap(ym)}${anoSe(ym)} ${isLocked(ym) ? 'fechou' : 'fecha'} com <span class="${fim < 0 ? 'neg' : ''}">${R(fim)}</span>`, on ? `Contando o saldo que veio de ${ant}.` : `Só o que entrou menos o que saiu no mês, sem o saldo de ${ant}.`, contasSel(sel))
-    + kpis([[`Veio de ${ant}`, R(carry), on ? 'somado, clica pra tirar' : 'fora da conta, clica pra somar', { f: 'carry' }], ['Entrou', R(e)], ['Saiu', R(s)], ['Falta consolidar', String(txs.filter(F.falta).length)]])
-    + `<div class="gd" style="margin-top:14px">${cx('Extrato', `<div class="fl">${seg('tF', [['tudo', 'Tudo', txs.length], ['falta', 'Em aberto', txs.filter(F.falta).length], ['entra', 'Entradas', txs.filter(F.entra).length], ['sai', 'Saídas', txs.filter(F.sai).length]], fil, 'Filtrar')}</div>${sel.size ? lista ? `<ul class="ls">${lista}</ul>` : UI.vz(txs.length ? 'Nada com esse filtro.' : `Nenhuma transação em ${name} de ${year}.`) : UI.vz('Marca uma conta no alto pra ver o extrato.')}`, { cls: 'w2', sub: isLocked(ym) ? 'mês fechado, só leitura' : 'o círculo consolida, a linha abre pra editar' })}
-    <div class="pil">${cx('Saldo dia a dia', graf)}${maior.length ? cx('Maiores saídas', UI.hb(maior.map(t => ({ n: esc(t.description), sub: dm(t.date), v: R(-signedSel(t, sel)), p: -signedSel(t, sel) / mx, f: isLocked(ym) ? '' : 'editaTx', a: t.id })))) : ''}</div></div>`;
+  const graf = txs.length ? UI.linha({ xs: sal.map((_, i) => i / (dias - 1)), series: [{ v: sal, area: true }], rot: [[0, '1'], [9 / (dias - 1), '10'], [19 / (dias - 1), '20'], [1, String(dias)]], alt: 130, ticks: 3, pontos: [{ x: im / (dias - 1), v: mn, c: 'var(--menos)' }], dica: i => `${i + 1} de ${name}<b>${rt(sal[i])}</b>` }) + `<p class="nota">Menor saldo: ${rt(mn)}, no dia ${im + 1}.</p>` : UI.vz('Sem lançamento ainda.');
+  return hl(`${on ? isLocked(ym) ? 'Saldo final em' : 'Saldo previsto em' : 'Resultado de'} ${ymLabel(ym).name}${anoSe(ym)}: <span class="${fim < 0 ? 'neg' : ''}">${R(fim)}</span>`, on ? `Inclui o saldo de ${ant}.` : `Entradas menos saídas do mês, sem o saldo de ${ant}.`, contasSel(sel))
+    + kpis([['Saldo anterior', R(carry), on ? 'incluído no saldo' : 'fora do saldo', { f: 'carry', q: `Saldo que veio de ${ant}. Clique para incluir ou tirar do saldo do mês.` }], ['Entradas', R(e), '', { d: UI.delta(e, entradas(doMes(U.addMonthsYM(ym, -1), sel), sel), { com: 'que ' + ant }) }], ['Saídas', R(s), '', { d: UI.delta(s, saidas(doMes(U.addMonthsYM(ym, -1), sel), sel), { menos: 1, com: 'que ' + ant }) }], ['A consolidar', String(txs.filter(F.falta).length), `de ${txs.length} no mês`]])
+    + `<div class="gd" style="margin-top:14px">${cx('Extrato', `<div class="fl">${seg('tF', [['tudo', 'Tudo', txs.length], ['falta', 'Em aberto', txs.filter(F.falta).length], ['entra', 'Entradas', txs.filter(F.entra).length], ['sai', 'Saídas', txs.filter(F.sai).length]], fil, 'Filtrar')}</div>${sel.size ? lista ? UI.cel() ? `<ul class="ls">${lista}</ul>` : lista : UI.vz(txs.length ? 'Nenhum lançamento com esse filtro.' : `Nenhuma transação em ${name} de ${year}.`) : UI.vz('Marca uma conta no alto pra ver o extrato.')}`, { cls: 'w2', q: 'Lançamentos do mês. O círculo marca como consolidado e a linha abre a edição.', sub: isLocked(ym) ? 'mês fechado, só leitura' : '' })}
+    <div class="pil">${cx('Saldo diário', graf)}${maior.length ? cx('Maiores saídas', UI.hb(maior.map((t, i) => ({ cls: i ? 'cl2' : '', n: esc(t.description), sub: dm(t.date), v: R(-signedSel(t, sel)), p: -signedSel(t, sel) / mx, f: isLocked(ym) ? '' : 'editaTx', a: t.id })))) : ''}</div></div>`;
 }
 
 /* ── Contas ── */
 function vContas() {
-  const cur = U.currentYM(), tot = S.accounts.reduce((a, c) => a + accountBalance(c.id), 0);
+  const terco = S.accounts.length === 2, cur = U.currentYM(), tot = S.accounts.reduce((a, c) => a + accountBalance(c.id), 0);
   const card = (a, i) => {
     const b = accountBalance(a.id), ed = `<button class="btn" data-f="editaConta" data-a="${a.id}">Editar</button>`;
     if (!i) {
       const sel = principal(), ms = [0, 1, 2, 3, 4, 5].map(n => U.addMonthsYM(cur, n)).map(m => ({ m, v: fimDe(m, sel) }));
-      return cx(esc(a.name), `<div class="pz"><b class="vv ${b < 0 ? 'neg' : ''}">${R(b)}</b><span class="dl">agora</span></div>${UI.barras(ms.map(x => ({ l: CURTO(x.m), v: x.v / 100, on: x.m === cur, f: 'mesPrincipal', a: x.m, t: `Fim de ${ymLabel(x.m).name}|${rt(x.v / 100)}` })), { alt: 92 })}<p class="nota">Na conta no fim de cada mês, com o que está lançado</p>`, { cls: 'w2', dir: ed });
+      return cx(esc(a.name), `<div class="pz"><b class="vv ${b < 0 ? 'neg' : ''}">${R(b)}</b><span class="dl">saldo atual</span></div>${UI.barras(ms.map(x => ({ l: CURTO(x.m), v: x.v / 100, on: x.m === cur, f: 'mesPrincipal', a: x.m, t: `Fim de ${ymLabel(x.m).name}|${rt(x.v / 100)}` })), { alt: 190, larg: terco ? 250 : 430, fmt: v => UI.cel() || terco ? curto(v) : Math.round(v).toLocaleString('pt-BR') })}`, { cls: terco ? '' : 'hf', q: 'Saldo previsto no fim de cada mês, com os lançamentos já cadastrados.', dir: ed });
     }
     const r = rendimentos();
-    if (r && r.conta.id === a.id) return cardReserva('w3').replace('</header>', ed + '</header>');
-    return cx(esc(a.name), `<b class="vv ${b < 0 ? 'neg' : ''}">${R(b)}</b>`, { dir: ed });
+    if (r && r.conta.id === a.id) return cardReserva(terco ? '' : 'hf').replace('</header>', ed + '</header>');
+    return cx(esc(a.name), `<b class="vv ${b < 0 ? 'neg' : ''}">${R(b)}</b>`, { cls: terco ? '' : 'hf', dir: ed });
   };
-  return hl(`${R(tot)} em ${UI.pl(S.accounts.length, 'conta', 'contas')}`, 'O que tem agora, sem o que ainda vai cair.', '<div class="dr"><button class="btn" data-f="novaConta">Nova conta</button></div>')
-    + `<div class="gd">${S.accounts.slice(0, 1).map(card).join('')}${S.accounts.length > 1 ? cx('Onde está o dinheiro', UI.hb(S.accounts.map(a => ({ n: esc(a.name), v: R(accountBalance(a.id)), p: tot > 0 ? Math.max(0, accountBalance(a.id)) / tot : 0, sub: tot > 0 ? Math.round(Math.max(0, accountBalance(a.id)) / tot * 100) + '%' : '' })))) : ''}${S.accounts.slice(1).map(a => card(a, 1)).join('')}</div>`;
+  return hl(`Saldo total: ${R(tot)}`, `${UI.pl(S.accounts.length, 'conta', 'contas')}, sem lançamentos futuros.`, '<div class="dr"><button class="btn" data-f="novaConta">Nova conta</button></div>')
+    + `<div class="gd">${S.accounts.length > 1 ? cx('Distribuição do saldo', UI.rosca(S.accounts.map(a => ({ n: esc(a.name), v: Math.max(0, accountBalance(a.id)), t: rt(accountBalance(a.id) / 100) })), mil(tot / 100), 'no total'), { cls: terco ? 'ro3' : 'hf' }) : ''}${S.accounts.map(card).join('')}</div>`;
 }
 
 /* ── modal de transação ── */
@@ -415,7 +416,7 @@ UI.faz('consolida', id => { const t = S.transactions.find(x => x.id === id); Sto
 UI.faz('editaTx', id => { const t = S.transactions.find(x => x.id === id); if (t && !isLocked(U.ymOf(t.date))) openTxModal(id); });
 UI.faz('mesDinheiro', ym => janMes(ym, App.pag() === 'inicio' ? principal() : selectedAccounts()));
 UI.faz('mesPrincipal', ym => janMes(ym, principal()));
-UI.faz('mesFalta', ym => UI.abre({ g: 'din', t: 'Ainda falta', s: `${cap(ym)}${anoSe(ym)}`, h: () => ls(doMes(ym, selectedAccounts()).filter(t => !t.cleared).map(t => txLi(t, selectedAccounts()))) || UI.vz('Nada em aberto.') }));
+UI.faz('mesFalta', ym => UI.abre({ g: 'din', t: 'Lançamentos em aberto', s: `${cap(ym)}${anoSe(ym)}`, h: () => ls(doMes(ym, selectedAccounts()).filter(t => !t.cleared).map(t => txLi(t, selectedAccounts()))) || UI.vz('Nada em aberto.') }));
 UI.faz('extrato', ym => { UI.fecha(); ui.ym = ym; App.ir('transacoes'); });
 UI.faz('novaConta', async () => { const r = await askAccount(null); if (!r) return; const a = Store.addAccount(r.name, r.initial); ui.accSel?.add(a.id); render(); });
 UI.faz('editaConta', async id => {
