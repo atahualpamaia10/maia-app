@@ -69,7 +69,7 @@ const App = (() => {
   function mes() {
     const P = PAGS[atual]; if (!P.mes) return;
     const [n, a] = MOD[P.m]().mes().split(' ');
-    $('mesTxt').innerHTML = `<span class="so-mac">${n} ${a}</span><span class="so-cel">${n.slice(0, 3)} ${a.slice(2)}</span>`;
+    $('mesTxt').innerHTML = `<span class="so-mac">${n} <small>${a}</small></span><span class="so-cel">${n.slice(0, 3)} ${a.slice(2)}</span>`;
   }
   $('mes').onclick = e => { const b = e.target.closest('[data-mes]'); if (b) { MOD[PAGS[atual].m]().anda(+b.dataset.mes); agora(); } };
   const ir = p => { if (location.hash.slice(1) === p) vai(); else location.hash = p; };
