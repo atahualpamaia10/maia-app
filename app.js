@@ -9,6 +9,7 @@ const App = (() => {
   const GRUPOS = { inicio: ['Início', 'tin'], dinheiro: ['Dinheiro', 'din'], futuro: ['Futuro', 'fut'], corpo: ['Corpo', 'cor'], ajustes: ['Ajustes', 'tin'] };
   const PAGS = {
     inicio: { g: 'inicio', n: 'Início', i: I('<path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14.5V15h-5v5.5H5.5A1.5 1.5 0 0 1 4 19z"/>') },
+    tarefas: { g: 'inicio', n: 'Tarefas', c: 'tar', m: 'tar', i: I('<path d="M10 6.5h10M10 12h10M10 17.5h10M3.800 6.500l1.200 1.200 2.200-2.400M3.800 12l1.200 1.200 2.200-2.400M3.800 17.500l1.200 1.200 2.200-2.400"/>') },
     transacoes: { g: 'dinheiro', n: 'Carteira', m: 'cart', mes: 1, i: I('<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>') },
     contas: { g: 'dinheiro', n: 'Contas', m: 'cart', i: I('<path d="M4 9.5L12 5l8 4.5zM6 10v7M10 10v7M14 10v7M18 10v7M4 19.5h16"/>') },
     cartoes: { g: 'dinheiro', n: 'Cartões', m: 'off', mes: 1, i: I('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>') },
@@ -26,18 +27,18 @@ const App = (() => {
   const cor = p => PAGS[p].c || GRUPOS[PAGS[p].g][1];
   const IG = { dinheiro: PAGS.salario.i, futuro: PAGS.road.i, corpo: PAGS.medidas.i };
   const doGrupo = g => Object.keys(PAGS).filter(p => PAGS[p].g === g);
-  const MOD = { cart: () => Carteira, off: () => Office, corpo: () => Corpo, rel: () => Relogio };
-  const ultima = { dinheiro: 'transacoes', futuro: 'road', corpo: 'hoje' };
+  const MOD = { cart: () => Carteira, off: () => Office, corpo: () => Corpo, rel: () => Relogio, tar: () => Tarefas };
+  const ultima = { inicio: 'inicio', dinheiro: 'transacoes', futuro: 'road', corpo: 'hoje' };
   let atual = 'inicio', agendado = null, pend = false;
   const selos = {};
 
   /* ── menu: lateral no Mac, cápsula embaixo no iPhone ── */
-  const selo = p => `<em data-selo="${p}">${selos[p] || ''}</em>`;
-  const link = p => `<a href="#${p}" data-p="${p}" class="g-${cor(p)}">${PAGS[p].i}<span>${PAGS[p].n}</span>${p === 'rewards' ? selo(p) : ''}</a>`;
-  $('lado').innerHTML = `<a class="marca" href="#inicio" aria-label="lifeOS, Início">${AM}<span>lifeOS</span></a>${link('inicio')}`
+  const SELO = ['rewards', 'tarefas'], selo = p => `<em data-selo="${p}">${selos[p] || ''}</em>`;
+  const link = p => `<a href="#${p}" data-p="${p}" class="g-${cor(p)}">${PAGS[p].i}<span>${PAGS[p].n}</span>${SELO.includes(p) ? selo(p) : ''}</a>`;
+  $('lado').innerHTML = `<a class="marca" href="#inicio" aria-label="lifeOS, Início">${AM}<span>lifeOS</span></a>${link('inicio')}${link('tarefas')}`
     + ['dinheiro', 'futuro', 'corpo'].map(g => `<h2>${GRUPOS[g][0]}</h2>${doGrupo(g).map(link).join('')}`).join('') + `<div class="pe">${link('ajustes')}<div class="ver_" role="group" aria-label="Claro ou escuro"></div></div>`;
   $('baixo').innerHTML = Object.entries(GRUPOS).map(([g, [n, c]]) =>
-    `<a href="#${ultima[g] || g}" data-g="${g}" class="g-${c}">${IG[g] || PAGS[g].i}<span>${n}</span>${g === 'corpo' ? selo('rewards') : ''}</a>`).join('');
+    `<a href="#${ultima[g] || g}" data-g="${g}" class="g-${c}">${IG[g] || PAGS[g].i}<span>${n}</span>${g === 'corpo' ? selo('rewards') : g === 'inicio' ? selo('tarefas') : ''}</a>`).join('');
 
   /* ── navegação ── */
   function pinta() { clearTimeout(agendado); agendado = setTimeout(desenha, 0); }
@@ -56,10 +57,10 @@ const App = (() => {
     atual = p; if (ultima[P.g]) ultima[P.g] = p;
     UI.fecha(); document.body.className = 'g-' + cor(p);
     document.querySelectorAll('#lado a[data-p]').forEach(a => { const on = a.dataset.p === p; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-    document.querySelectorAll('#baixo a').forEach(a => { a.classList.toggle('on', a.dataset.g === P.g); if (ultima[a.dataset.g]) a.hash = ultima[a.dataset.g]; });
+    document.querySelectorAll('#baixo a').forEach(a => { a.classList.toggle('on', a.dataset.g === P.g); if (ultima[a.dataset.g] && a.dataset.g !== 'inicio') a.hash = ultima[a.dataset.g]; });
     $('grupo').textContent = p === 'inicio' ? dataHoje() : ''; $('titulo').textContent = P.n;
     $('sub').hidden = !ultima[P.g];
-    $('sub').innerHTML = ultima[P.g] ? doGrupo(P.g).map(q => `<a role="tab" aria-selected="${q === p}" class="${q === p ? 'on' : ''}" href="#${q}">${PAGS[q].n}${q === 'rewards' ? selo(q) : ''}</a>`).join('') : '';
+    $('sub').innerHTML = ultima[P.g] ? doGrupo(P.g).map(q => `<a role="tab" aria-selected="${q === p}" class="${q === p ? 'on' : ''}" href="#${q}">${PAGS[q].n}${SELO.includes(q) ? selo(q) : ''}</a>`).join('') : '';
     const on = $('sub').querySelector('.on'); if (on) $('sub').scrollLeft = on.offsetLeft - 60;
     $('mes').hidden = !P.mes; menu(false); erro('');
     const M = P.m && MOD[P.m](); if (M && M.mostra) M.mostra(p); agora();
@@ -84,10 +85,11 @@ const App = (() => {
     ['ref', 'cor', PAGS.hoje.i, 'Refeição', 'registro de hoje'],
     ['treino', 'cor', PAGS.treino.i, 'Treino', 'registro de hoje, com o tipo'],
     ['peso', 'cor', PAGS.medidas.i, 'Peso', 'registro de hoje, em kg'],
+    ['tarefa', 'tar', PAGS.tarefas.i, 'Tarefa', 'item da lista de tarefas'],
   ];
   $('menu').innerHTML = NOVO.map(([k, c, i, t, s]) => `<button role="menuitem" data-novo="${k}" class="g-${c}">${i}<span>${t}<small>${s}</small></span></button>`).join('');
   const menu = v => { $('menu').hidden = !v; $('novo').setAttribute('aria-expanded', v); };
-  const FAZ = { tx: () => Carteira.pronto() && Carteira.nova(), compra: () => Office.nova(), ref: () => ir('hoje'), treino: () => Corpo.pronto() && Corpo.treinar(), peso: () => Corpo.pronto() && Corpo.peso() };
+  const FAZ = { tx: () => Carteira.pronto() && Carteira.nova(), compra: () => Office.nova(), ref: () => ir('hoje'), treino: () => Corpo.pronto() && Corpo.treinar(), peso: () => Corpo.pronto() && Corpo.peso(), tarefa: () => Tarefas.nova() };
   document.addEventListener('click', e => {
     const n = e.target.closest('[data-novo]');
     if (n) { menu(false); FAZ[n.dataset.novo](); return; }
@@ -124,8 +126,9 @@ const App = (() => {
   mac.addEventListener('change', () => pinta());
   UI.faz('sair', async () => { await Login.sai(); location.reload(); });
 
-  /* ── selo de troféu novo, no menu ── */
-  function selar(p, n) { selos[p] = n; document.querySelectorAll(`[data-selo="${p}"]`).forEach(x => { x.textContent = n || ''; }); if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); }
+  /* ── selos do menu: tarefa atrasada ou de hoje, e troféu novo (só este vai pro ícone do app) ── */
+  function conta(p, n) { selos[p] = n; document.querySelectorAll(`[data-selo="${p}"]`).forEach(x => { x.textContent = n || ''; }); }
+  function selar(p, n) { conta(p, n); if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); }
 
   /* ── puxar pra baixo e voltar pro app: busca tudo de novo ── */
   const recarrega = () => Promise.all([Carteira.recarrega(), Office.recarrega(), Corpo.recarrega(), Relogio.recarrega(), Avisos.recarrega()]);
@@ -158,7 +161,7 @@ const App = (() => {
     history.replaceState(null, '', location.pathname + (PAGS[aba] ? '#' + aba : ''));
     addEventListener('hashchange', vai); vai();
     if (!await Login.sessao()) await pedeLogin();
-    Office.liga(); Corpo.liga(); Relogio.liga(); Avisos.recarrega().catch(() => {});
+    Office.liga(); Tarefas.liga(Office.banco()); Corpo.liga(); Relogio.liga(); Avisos.recarrega().catch(() => {});
     Carteira.carrega().catch(e => erro('Não carregou as transações (' + (e.message || e) + '). Recarregue a página.'));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recarrega(); });
   }
@@ -173,5 +176,5 @@ const App = (() => {
     navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update(); })).catch(() => {});
   }
 
-  return { pag: () => atual, grupo: () => cor(atual), ir, pinta, agora, mes, erro, selo: selar, liga };
+  return { pag: () => atual, grupo: () => cor(atual), ir, pinta, agora, mes, erro, selo: selar, conta, liga };
 })();

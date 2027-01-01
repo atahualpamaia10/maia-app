@@ -343,6 +343,6 @@ function liga(){
   db.doc('config/road').onSnapshot(s=>{road=s.exists?s.data():null;if(road&&!foco('#inp input'))FIELDS.forEach(([k])=>{if(typeof road[k]==='number')P[k]=road[k]});App.pinta()},fail);
 }
 const VISTA={cartoes:vCartoes,salario:vSalario,fixos:vFixos,road:vRoad,fin:vFin};
-return{liga,recarrega:()=>banco.recarrega(),nova,aviso,pagina:p=>VISTA[p](),mes:()=>MESL[sel]+' '+ano,
+return{liga,banco:()=>db,recarrega:()=>banco.recarrega(),nova,aviso,pagina:p=>VISTA[p](),mes:()=>MESL[sel]+' '+ano,
   anda:d=>{const k=d?ano*12+sel+d:PY*12+PM;ano=Math.floor(k/12);sel=k%12}};
 })();
