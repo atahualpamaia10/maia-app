@@ -1,10 +1,10 @@
 /* ── Tarefas: o que ele precisa fazer na vida ──
-   Um documento por tarefa em office_docs, coleção tarefas: {nome, data?, nota?, criada, feita?}. data e feita: AAAA-MM-DD.
+   Um documento por tarefa em office_docs, coleção tarefas: {nome, longo?, data?, nota?, criada, feita?}. longo: true é longo prazo; sem o campo, curto. data e feita: AAAA-MM-DD.
    A skill tarefas grava no mesmo lugar. */
 const Tarefas = (() => {
   const { esc, hl, cx, ck, ls, li, lk, pl, vz } = UI;
   const DS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-  let db = null, L = null, txt = '', quando = '', del = null;
+  let db = null, L = null, txt = '', quando = '', longo = false, del = null;
   const hoje = () => BO.iso(new Date()), dm = d => `${+d.slice(8)}/${+d.slice(5, 7)}${d.slice(0, 4) === hoje().slice(0, 4) ? '' : '/' + d.slice(0, 4)}`;
   const falta = d => BO.entre(hoje(), d);   // dias até a data; negativo: passou
   const abertas = () => (L || []).filter(x => !x.feita).sort((a, b) => (a.data || '9').localeCompare(b.data || '9') || String(a.criada).localeCompare(String(b.criada)));
@@ -12,7 +12,7 @@ const Tarefas = (() => {
   const prazo = d => { const n = falta(d); return n < -1 ? `há ${-n} dias` : n === -1 ? 'ontem' : n === 0 ? 'hoje' : n === 1 ? 'amanhã' : n < 7 ? DS[new Date(d + 'T12:00').getDay()] : dm(d); };
   const grupo = x => { if (!x.data) return 4; const n = falta(x.data); return n < 0 ? 0 : n === 0 ? 1 : n <= 7 ? 2 : 3; };
   const GR = ['Atrasadas', 'Hoje', 'Próximos 7 dias', 'Depois', 'Sem data'];
-  const linha = x => li(ck(x.feita, 'tarefaOk', x.id, x.nome), esc(x.nome), x.nota ? esc(x.nota) : '', x.feita ? `<span class="dl">${dm(x.feita)}</span>` : x.data && falta(x.data) ? `<span class="dl${falta(x.data) < 0 ? ' atr' : ''}">${prazo(x.data)}</span>` : '', { f: 'tarefa', a: x.id, cls: x.feita ? 'fe' : '' });
+  const linha = x => li(ck(x.feita, 'tarefaOk', x.id, x.nome), esc(x.nome), x.nota ? esc(x.nota) : '', x.feita ? `<span class="dl">${dm(x.feita)}</span>` : x.data && (x.longo || falta(x.data)) ? `<span class="dl${falta(x.data) < 0 ? ' atr' : ''}">${prazo(x.data)}</span>` : '', { f: 'tarefa', a: x.id, cls: x.feita ? 'fe' : '' });
 
   function topo() {
     const a = abertas(), at = a.filter(x => grupo(x) === 0).length, h = a.filter(x => grupo(x) === 1).length;
@@ -20,13 +20,14 @@ const Tarefas = (() => {
   }
   function lista() {
     if (!L) return cx('A fazer', vz('Carregando…'));
-    const a = abertas(), f = feitas();
-    return cx('A fazer', a.length ? ls(GR.map((g, i) => { const l = a.filter(x => grupo(x) === i); return l.length ? `<li class="gh">${g}</li>` + l.map(linha).join('') : ''; })) : vz('Nenhuma tarefa em aberto.'))
-      + (f.length ? cx('Concluídas', ls(f.slice(0, 5).map(linha)) + (f.length > 5 ? `<p class="ft">${lk('Ver todas', 'tarefasFeitas')}</p>` : '')) : '');
+    const a = abertas(), c = a.filter(x => !x.longo), g = a.filter(x => x.longo), f = feitas(), n = l => l.length ? `<span class="dl">${l.length}</span>` : '';
+    return cx('Curto prazo', c.length ? ls(GR.map((g, i) => { const l = c.filter(x => grupo(x) === i); return l.length ? `<li class="gh">${g}</li>` + l.map(linha).join('') : ''; })) : vz('Nenhuma tarefa de curto prazo.'), { dir: n(c) })
+      + `<div>${cx('Longo prazo', g.length ? ls(g.map(linha)) : vz('Nenhuma tarefa de longo prazo.'), { dir: n(g) })}` + (f.length ? cx('Concluídas', ls(f.slice(0, 5).map(linha)) + (f.length > 5 ? `<p class="ft">${lk('Ver todas', 'tarefasFeitas')}</p>` : '')) : '') + '</div>';
   }
+  const tipo = l => `<div class="sg tfp" role="group" aria-label="Prazo">${[['', 'Curto prazo'], ['1', 'Longo prazo']].map(([v, n]) => `<button type="button" data-f="tarefaTipo" data-a="${v}" aria-pressed="${!!v === !!l}">${n}</button>`).join('')}</div>`;
   const pagina = () => `<div class="tf"><div id="tfTopo">${topo()}</div>
     <form id="tfNova" class="tfn"><label class="inb"><input name="nome" autocomplete="off" enterkeyhint="done" maxlength="200" aria-label="Nova tarefa" placeholder="Nova tarefa" value="${esc(txt)}"></label>
-      <div class="sg" role="group" aria-label="Prazo">${[['', 'Sem data'], ['0', 'Hoje'], ['1', 'Amanhã']].map(([v, n]) => `<button type="button" data-f="tarefaQuando" data-a="${v}" aria-pressed="${v === quando}">${n}</button>`).join('')}</div><button class="btn cheio">Adicionar</button></form>
+      ${tipo(longo)}<div class="sg" id="tfQd" role="group" aria-label="Data"${longo ? ' hidden' : ''}>${[['', 'Sem data'], ['0', 'Hoje'], ['1', 'Amanhã']].map(([v, n]) => `<button type="button" data-f="tarefaQuando" data-a="${v}" aria-pressed="${v === quando}">${n}</button>`).join('')}</div><button class="btn cheio">Adicionar</button></form>
     <div id="tfLista">${lista()}</div></div>`;
 
   /* atualiza só a lista, pra não tirar o foco de quem está digitando a próxima */
@@ -44,11 +45,17 @@ const Tarefas = (() => {
 
   function janela(id) {
     const x = acha(id) || {}; del = null;
-    UI.abre({ g: 'tar', t: x.id ? 'Editar tarefa' : 'Nova tarefa', h: () => `<form class="fo" id="tfEd" data-id="${esc(x.id || '')}"><label class="grow">Tarefa<input name="nome" required maxlength="200" autocomplete="off" value="${esc(x.nome || '')}"></label><label class="grow">Prazo<input name="data" type="date" value="${esc(x.data || '')}"></label><label class="grow">Nota<input name="nota" maxlength="500" autocomplete="off" value="${esc(x.nota || '')}"></label><p class="erro tudo"></p><div class="fa">${x.id ? `<button type="button" class="btn perigo" data-f="tarefaApaga" data-a="${esc(x.id)}">Excluir</button>` : ''}<button type="button" class="btn" data-f="tarefaSemData">Sem data</button><i></i><button class="btn cheio">Salvar</button></div></form>` });
+    UI.abre({ g: 'tar', t: x.id ? 'Editar tarefa' : 'Nova tarefa', h: () => `<form class="fo" id="tfEd" data-id="${esc(x.id || '')}"><label class="grow">Tarefa<input name="nome" required maxlength="200" autocomplete="off" value="${esc(x.nome || '')}"></label><div class="grow">${tipo(x.longo)}</div><label class="grow">Data<input name="data" type="date" value="${esc(x.data || '')}"></label><label class="grow">Nota<input name="nota" maxlength="500" autocomplete="off" value="${esc(x.nota || '')}"></label><p class="erro tudo"></p><div class="fa">${x.id ? `<button type="button" class="btn perigo" data-f="tarefaApaga" data-a="${esc(x.id)}">Excluir</button>` : ''}<button type="button" class="btn" data-f="tarefaSemData">Sem data</button><i></i><button class="btn cheio">Salvar</button></div></form>` });
   }
 
   UI.faz('tarefa', janela); UI.faz('tarefaNova', () => janela());
   UI.faz('tarefaQuando', v => { quando = v; document.querySelectorAll('[data-f=tarefaQuando]').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === v)); if (!UI.cel()) document.querySelector('#tfNova input').focus(); });
+  UI.faz('tarefaTipo', (v, b) => {
+    const jan = document.querySelector('dialog[open] #tfEd'), onde = jan || document.querySelector('#tfNova');
+    onde.querySelectorAll('.tfp button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === v));
+    if (jan) return;
+    longo = !!v; UI.$('tfQd').hidden = longo; if (!UI.cel()) onde.nome.focus();
+  });
   UI.faz('tarefaOk', async id => { const x = acha(id); if (!x) return; await grava(id, limpa({ ...x, feita: x.feita ? '' : hoje() })); });
   UI.faz('tarefaSemData', () => { document.querySelector('#tfEd [name=data]').value = ''; });
   UI.faz('tarefasFeitas', () => UI.abre({ g: 'tar', t: 'Concluídas', h: () => ls(feitas().map(linha)) || vz('Nenhuma tarefa concluída.') }));
@@ -62,12 +69,12 @@ const Tarefas = (() => {
     const nome = f.nome.value.trim();
     if (f.id === 'tfNova') {
       if (!nome) return; f.nome.value = txt = '';
-      if (!await grava(crypto.randomUUID(), limpa({ nome, data: quando === '' ? '' : BO.soma1(hoje(), +quando), criada: new Date().toISOString() })) && !f.nome.value) f.nome.value = txt = nome;
+      if (!await grava(crypto.randomUUID(), limpa({ nome, longo, data: longo || quando === '' ? '' : BO.soma1(hoje(), +quando), criada: new Date().toISOString() })) && !f.nome.value) f.nome.value = txt = nome;
       return;
     }
     if (!nome) { f.querySelector('.erro').textContent = 'Escreva a tarefa.'; return; }
     const x = acha(f.dataset.id) || { criada: new Date().toISOString() };
-    if (await grava(x.id || crypto.randomUUID(), limpa({ ...x, nome, data: f.data.value, nota: f.nota.value.trim() }))) UI.fecha();
+    if (await grava(x.id || crypto.randomUUID(), limpa({ ...x, nome, longo: !!f.querySelector('.tfp [data-a="1"][aria-pressed=true]'), data: f.data.value, nota: f.nota.value.trim() }))) UI.fecha();
     else f.querySelector('.erro').textContent = 'Não salvou. Tente de novo.';
   });
 
