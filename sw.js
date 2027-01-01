@@ -2,7 +2,7 @@
    Guarda o app pra abrir rápido e offline. Supabase (dados e login) sempre na rede.
    Subir a versão do CACHE a cada mudança de página ou de conta. */
 
-const CACHE = 'maia-v22';
+const CACHE = 'maia-v24';
 const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const LOCAL = [
   './', 'index.html', 'base.css', 'novo.css', 'ceu.css', 'ceu.js', 'config.js', 'banco.js', 'logica.js', 'ui.js', 'campo.js',

@@ -1,6 +1,6 @@
 /* lifeOS: robô dos avisos no iPhone. Monta as mensagens a partir do banco; quem envia é o index.ts.
    Usa as contas do app (logica.js, passado como BO), então a tela e o aviso dizem a mesma coisa.
-   Tipos: minuto (troféu novo e cintura), manha (8h), treino (11h), dieta (19h30), noite (22h30), semana (domingo 21h). */
+   Tipos: minuto (lembrete de Tarefas, troféu novo e cintura), manha (8h), treino (11h), dieta (19h30), noite (22h30), semana (domingo 21h). */
 
 const TZ = 'America/Sao_Paulo';
 export const hojeSP = (d = new Date()) =>
@@ -12,7 +12,7 @@ const lista = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e '
 const min = s => s.charAt(0).toLowerCase() + s.slice(1);
 
 export function estado(BO, rows) {
-  const s = { dias: {}, treino: {}, exs: {}, meds: [], pesos: [], vo2: [], passos: {}, subs: [], perfil: {}, plano: { refeicoes: [] }, cfgTreino: {},
+  const s = { dias: {}, treino: {}, exs: {}, meds: [], pesos: [], vo2: [], passos: {}, tarefas: [], subs: [], perfil: {}, plano: { refeicoes: [] }, cfgTreino: {},
     rewards: { anim: [], vistos: [] }, avisos: {} };
   rows.forEach(({ colecao: c, id, data }) => {
     if (c === 'dias') s.dias[id] = data;
@@ -23,6 +23,7 @@ export function estado(BO, rows) {
     else if (c === 'push') { if (data.app === 'lifeOS') s.subs.push(Object.assign({ id }, data)); }
     else if (c === 'vo2') s.vo2.push(data);
     else if (c === 'passos') s.passos[id] = data;
+    else if (c === 'tarefas') s.tarefas.push(Object.assign({ id }, data));
     else if (c === 'plano' && id === 'padrao') s.plano = data;
     else if (c === 'config' && id === 'perfil') s.perfil = data;
     else if (c === 'config' && id === 'historico') s.hist = data;
@@ -80,6 +81,24 @@ function minuto(BO, s, hoje, agora) {
       out.push({ title: 'Cintura subindo', body: `Duas medições seguidas subindo: ${lista(ms.map(m => n1(m.v.cintura)))} cm.`, aba: 'medidas', tag: 'cintura' });
     }
   }
+  return out;
+}
+
+/* Lembrete de Tarefas: na hora marcada, ou às 9h do dia quando não tem hora (essas vão juntas num aviso só).
+   Não manda se a tarefa foi criada ou mudada depois da hora, nem com mais de 6 horas de atraso. mudou: updated_at da linha. */
+const hTxt = h => +h.slice(0, 2) + 'h' + (h.slice(3) === '00' ? '' : h.slice(3));
+function tarefas(s, hoje, agora) {
+  const env = s.av.env, k = t => `tar:${t.id}:${t.data}T${t.hora || ''}`;
+  const l = s.tarefas.filter(t => {
+    if (t.feita || !t.data) return false;
+    const q = Date.parse(`${t.data}T${t.hora || '09:00'}:00-03:00`);
+    return q <= agora && agora - q < 6 * 36e5 && Date.parse(t.mudou) <= q && !env[k(t)];
+  });
+  l.forEach(t => { env[k(t)] = hoje; });
+  const com = l.filter(t => t.hora), sem = l.filter(t => !t.hora), nota = t => t.nota ? '. ' + t.nota : '';
+  const out = com.map(t => ({ title: t.nome, body: 'Hoje, ' + hTxt(t.hora) + nota(t), aba: 'tarefas', tag: 'tar:' + t.id }));
+  if (sem.length === 1) out.push({ title: sem[0].nome, body: 'Para hoje' + nota(sem[0]), aba: 'tarefas', tag: 'tar:' + sem[0].id });
+  else if (sem.length) out.push({ title: `${sem.length} tarefas para hoje`, body: lista(sem.map(t => t.nome)) + '.', aba: 'tarefas', tag: 'tarefas' });
   return out;
 }
 
@@ -185,14 +204,17 @@ const TIPOS = { manha, treino, dieta, noite, semana };
 /* Monta os avisos do tipo e devolve o estado novo do robô (o que já foi enviado, pra não repetir) */
 export function monta(BO, rows, tipo, agora = Date.now()) {
   const s = estado(BO, rows), hoje = hojeSP(new Date(agora)), env = s.av.env;
+  const pausa = s.volta && hoje < s.volta;
   let msgs = [];
-  if (tipo === 'minuto') msgs = minuto(BO, s, hoje, agora);
+  /* na pausa, o minuto só olha Tarefas: troféu e cintura esperam a volta */
+  if (tipo === 'minuto') msgs = pausa ? [] : minuto(BO, s, hoje, agora);
   else if (TIPOS[tipo] && !env[tipo + ':' + hoje]) {
     msgs = TIPOS[tipo](BO, s, hoje);
     env[tipo + ':' + hoje] = hoje;
   }
   /* Pausa: não manda, mas fica marcado como enviado, pra não acumular aviso velho na volta */
-  if (s.volta && hoje < s.volta) msgs = [];
+  if (pausa) msgs = [];
+  if (tipo === 'minuto') msgs = msgs.concat(tarefas(s, hoje, agora));
   /* Limpa o que já passou de 30 dias, menos troféu e cintura (esses não podem repetir nunca) */
   const corte = BO.soma1(hoje, -30);
   Object.keys(env).forEach(k => { if (!/^(t|cint):/.test(k) && env[k] < corte) delete env[k]; });

@@ -143,8 +143,12 @@ body:has(.mec){--mb:light-dark(#0e3b2c,#0e3b2c);--mb2:light-dark(#175c43,#7fc2a0
 @media(max-width:1099px){.cmp :is(th,td),.tx.ref :is(th,td){padding:0 8px;white-space:normal;line-height:17px}.cmp th:first-child{width:32%}}
 @media(max-width:1099px){.tx.ref :is(th,td):first-child{padding-left:16px}.tx.ref :is(th,td):last-child{padding-right:16px}}
 .ref .lk{white-space:nowrap}@media(min-width:900px) and (max-width:1099px){.gd>.ro3{grid-column:1/-1}}
-.g-tar{--c:var(--dest)}.tf .cx{margin-top:14px}#tfLista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}.tf [hidden]{display:none}.tfp button{flex:1 1 auto}.tfn{display:flex;align-items:center;gap:10px}.tfn .inb{flex:1 1 220px}.tfn .sg,.tfn .btn{flex:none}.tf .ls>li.gh{font-weight:600}
-@media(max-width:899px){#tfLista{grid-template-columns:minmax(0,1fr)}.tfn{flex-wrap:wrap}.tfn .inb,.tfn .tfp{flex:1 1 100%}.tfn .btn{margin-left:auto}}
+.g-tar{--c:var(--dest)}.tf .cx{margin-top:14px}#tfLista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}.tf [hidden]{display:none}.tfp button{flex:1 1 auto}.tfn{display:flex;align-items:center;gap:10px}.tfn .inb{flex:1 1 150px}.tfn .tfh{flex:0 0 68px}.tfn .sg,.tfn .btn{flex:none}.tf .ls>li.gh{font-weight:600}
+@media(max-width:899px){#tfLista{grid-template-columns:minmax(0,1fr)}.tfn{flex-wrap:wrap}.tfn .inb,.tfn .tfp{flex:1 1 100%}.tfn .tfh{flex:1 1 90px}.tfn .btn{flex:1 1 110px}}
 .tf .dl.atr{color:var(--menos)}
 .md .tu{--L:116px}.md .pt_ u em.bx{top:2px;bottom:auto}.md .pt_ u em{text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 2px var(--card)}
 .bs>*>small{font-size:11px}
+@media(min-width:900px) and (max-width:1099px){.tfn .sg button{padding:0 8px}.tfn{gap:8px}}
+/* Rotina diária: bloco verde nos dias completos, atrás dos ícones */
+.hbs{position:relative;flex:none}.hbs .pt_{z-index:1}.dc{position:absolute;inset:0 12px 0 calc(var(--L) + 12px);pointer-events:none;--m:min(28px,calc(100%/var(--n) + 1.4px))}
+.dc i{position:absolute;top:3px;bottom:3px;left:calc(var(--a) - var(--m)/2);width:calc(var(--b) - var(--a) + var(--m));border-radius:10px;border:1px solid color-mix(in srgb,var(--din) 45%,var(--card));background:color-mix(in srgb,var(--din) 12%,var(--card))}.ha.ok{color:var(--din)}
