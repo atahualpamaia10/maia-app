@@ -215,9 +215,9 @@ const finOk=()=>+fin.saldo>0&&+fin.parcela>0&&!isNaN(ym(fin.mes));
 const sj=l=>l.reduce((a,x)=>a+x.ju,0);
 /* o alto da página é o contrato de verdade, só com a parcela. Os dois simuladores não mexem aqui */
 function finCima(){
-  const B=ym(fin.mes),S=finSim(fin),f=B+S.length-1,pr=+fin.prazo||0,re=+fin.restante||0;
+  const B=ym(fin.mes),S=finSim(fin),f=B+S.length-1,pr=+fin.prazo||0,re=+fin.restante||0,pg=fin.inicio?B-ym(fin.inicio):0,el=pr-re-pg; // pg: meses desde a primeira parcela; el: as que a amortização tirou do prazo
   return hl(`Quitação prevista: ${mesAno(f)}`,`Em ${dur(Math.max(0,f-(Y0*12+M0)))||'menos de um mês'}, pagando só a parcela.`,'<div class="dr"><button class="btn" data-f="finAtual">Atualizar saldo</button></div>')
-    +kpis([['Saldo devedor',rs(fin.saldo),'parcela de '+ymTxt(B)],...(pr&&re?[['Parcelas concluídas',`${pr-re} de ${pr}`]]:[]),['Parcelas restantes',S.length],['Juros até o fim',mil(sj(S))]]);
+    +kpis([['Saldo devedor',rs(fin.saldo),'parcela de '+ymTxt(B)],...(pg>0?[['Parcelas pagas',pg,el>0?`mais ${el} eliminada${el>1?'s':''} por amortização`:'']]:[]),['Parcelas restantes',S.length,pr?'de '+pr:''],['Juros até o fim',mil(sj(S))]]);
 }
 const CORF=['color-mix(in srgb,var(--c) 40%,var(--trk))','color-mix(in srgb,var(--c) 70%,var(--trk))','var(--c)'];
 const cen=()=>{const l=[{x:0,n:'Sem extra',c:'var(--mute)'},...linhas.map((x,k)=>({x,k,n:mil(x),c:CORF[k]}))];if(extraV&&!l.some(c=>c.x===extraV))l.push({x:extraV,n:mil(extraV),c:'var(--ink)',d:1});return l};
