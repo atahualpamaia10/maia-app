@@ -12,7 +12,7 @@ const Relogio = (() => {
     const [{ data, error }, ps, vs] = await Promise.all([SB.from('garmin_dias').select('dia,dados,updated_at').gte('dia', BO.soma1(hoje(), -120)).order('dia'),
       SB.from('garmin_dias').select('dia,passos:dados->dia->passos').gte('dia', BO.PASSOS_DESDE).order('dia'),
       SB.from('garmin_dias').select('dia,v:dados->vo2').not('dados->vo2', 'is', null).order('dia')]);
-    if (!vs.error) V2 = vs.data.filter(x => +x.v > 0).map(x => ({ data: x.dia, v: { vo2: Math.round(+x.v) } })); // inteiro, como o relógio mostra
+    if (!vs.error) V2 = vs.data.filter(x => +x.v > 0).map(x => ({ data: x.dia, v: { vo2: +x.v } }));
     if (!ps.error) P5 = Object.fromEntries(ps.data.map(x => [x.dia, x.passos]));
     if (error) { L = L || []; App.erro('Não carregou os dados da Garmin. Recarregue a página.'); } else L = data;
     Corpo.muda();

@@ -134,8 +134,9 @@ function janTreino(d){
   UI.abre({g:'cor',t:'Tipo de treino',s:d===hojeISO()?'é possível marcar mais de um por dia':dtxt(d),h:()=>{const tr=(dias[d]||{}).treinos||[];return `<div class="chips">${Object.entries(BO.TIPOS).map(([k,l])=>`<button class="chp" data-f="poeTreino" data-a="${d}|${k}">${l}</button>`).join('')}<button class="chp" data-f="poeTreino" data-a="${d}|">Outro</button></div>${tr.length?'<h3>Marcados</h3>'+ls(tr.map((t,i)=>li('',esc(BO.nomeTipo(t)),'',`<button class="btn perigo" data-f="tiraTreino" data-a="${d}|${i}">Tirar</button>`))):''}`}});
 }
 
-/* VO2 no tempo: o histórico da Garmin com os que ele mandou por cima. Troféu e missão olham só os que ele mandou */
-const serieVo2=()=>{const m=Object.fromEntries(Relogio.vo2().map(x=>[x.data,x]));vo2.forEach(x=>{m[x.data]={data:x.data,v:{vo2:+x.valor}}});return BO.ordena(Object.values(m))};
+/* VO2 no tempo: o histórico da Garmin, com a casa decimal, mais os que ele mandou. O relógio mostra inteiro (49,3 vira 49):
+   número mandado igual ao arredondado da última medição é a mesma medição e não entra de novo. Troféu olha só os que ele mandou */
+const serieVo2=()=>{const g=Relogio.vo2(),m=Object.fromEntries(g.map(x=>[x.data,x]));vo2.forEach(x=>{const u=g.filter(y=>y.data<=x.data).pop();if(u&&Math.round(u.v.vo2)===+x.valor)return;m[x.data]={data:x.data,v:{vo2:+x.valor}}});return BO.ordena(Object.values(m))};
 /* as medidas da última medição contra a anterior de cada uma: quantas foram pro lado bom e pro ruim */
 function saldoMedidas(){
   const o=BO.ordena(meds),u=o[o.length-1];let ok=0,ru=0;if(!u)return null;
@@ -221,7 +222,7 @@ function vMedidas(){
   let fig=UI.vz('Sem medidas ainda.');
   if(ult){const cur=BO.corpoEm(meds,ult.data),f=BO.formas(cur,cur.ombro?'volta':'frente');
     fig=`<svg viewBox="0 0 200 345" role="img" aria-label="Boneco com as medidas de ${esc(rotM(ult))}"><style>.pt_{fill:color-mix(in srgb,var(--c) 14%,var(--card));stroke:var(--c);stroke-width:1.4}.pt_[data-g^="${p0.replace(/D$/,'')}"]{fill:color-mix(in srgb,var(--c) 42%,var(--card))}</style>${boneco(f,'pt').replace(/class="pt"/g,'class="pt_"').replace(/data-g="(\w+)"/g,(_,g)=>`data-g="${g}" data-f="parte" data-a="${GN[g]||g}|"`)}</svg>`}
-  const c40=Math.max(0,...meds.map(BO.bracoC).filter(Boolean)),vs=BO.ordena(vo2.map(x=>({data:x.data,v:{vo2:+x.valor}}))),v2=vs.length?vs[vs.length-1].v.vo2:0,h=hojeISO();
+  const c40=Math.max(0,...meds.map(BO.bracoC).filter(Boolean)),vs=serieVo2(),v2=vs.length?vs[vs.length-1].v.vo2:0,h=hojeISO();
   let corr=0;for(let d=BO.segunda(h);d<=h;d=BO.soma1(d,1))corr+=((dias[d]||{}).treinos||[]).filter(t=>t==='corrida').length;
   const ms=[{n:'Road to 1.618',v:sh?n3(sh.valor):'-',p:sh?(sh.valor-1.2)/(1.618-1.2):0,sub:sh?`level ${L.n}, faltam ${n1(Math.max(0,sh.med.v.cintura*1.618-sh.med.v.ombro))} cm de ombro`:'sem medição de ombro e cintura',f:'missao',a:'shape'},{n:'Road to 40',v:c40?n1(c40)+' cm':'-',p:(c40-30)/10,sub:c40?`faltam ${n1(Math.max(0,40-c40))} cm no braço contraído`:'sem medição do braço contraído',f:'missao',a:'braco'},{n:'VO2 Elite',v:v2?n1(v2):'-',p:(v2-40)/14,sub:v2?(v2>=54?'nível superior atingido':`faltam ${n1(54-v2)} para o nível superior`):'sem registro',f:'missao',a:'vo2'}];
   const prox=BO.proximas(meds,pesos,h),ps=pesos.slice().sort((a,b)=>a.data<b.data?1:-1),up=ps[0],em=n=>n===0?'hoje':'em '+UI.pl(n,'dia','dias');
